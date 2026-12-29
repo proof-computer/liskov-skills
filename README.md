@@ -16,13 +16,14 @@ is not a pass, and this tree is not a new release.
 
 | Skill | Task | Boundary |
 | --- | --- | --- |
-| `liskov-policy` | Draft a local V5 manifest | Does not publish, deploy, reserve, or charge |
+| `liskov-discover` | Read what this organization can publish | Read only; does not publish |
+| `liskov-policy` | Draft a local manifest at the version discovery allows | Does not publish, deploy, reserve, or charge |
 | `liskov-workload` | Decide whether the program fits the fleet | Does not write a manifest |
 | `liskov-runtime` | Write the JavaScript job | Does not write the manifest or publish |
 | `liskov-release` | Write the GitHub pin and attest workflow | No spend credential; does not publish or bind |
 | `liskov-configure` | Edit local variables, secret references, logs, schedule, and caps | Does not publish; secret values stay in the Console |
 | `liskov-bind` | Create the Application and set the source binding | Does not publish or spend |
-| `liskov-publish` | Publish one retained V5 policy | Only after an explicit yes; does not repair the file |
+| `liskov-publish` | Publish one policy version discovery allows | Only after an explicit yes; does not repair the file |
 | `liskov-operate` | Status, logs, pause, resume, retire, one retry | Does not spend on its own; pause does not stop the current job |
 | `liskov-proof` | Read the evidence from commit to job | Read only |
 | `liskov-spend` | Read credits, reserves, and charges | Read only; a reserve is not a cost |
@@ -42,8 +43,9 @@ is not a pass, and this tree is not a new release.
 - `scripts/validate.py`: structural validation shared by CI and the Gas City gate.
 
 Keep agent-specific installation metadata small. Do not maintain separate Claude
-and Codex copies of the policy workflow. Keep references within the installed
-skill directory. Add executable helpers only where they add deterministic value.
+and Codex copies of the policy workflow. A task skill may link another skill
+under `skills/`. Other references stay inside the installed skill directory.
+Add executable helpers only where they add deterministic value.
 
 ## Development
 
@@ -61,9 +63,10 @@ validation and evaluations before release. See [AGENTS.md](AGENTS.md).
 
 ## Compatibility and releases
 
-Start with V5; add later schema pairs only with supported contracts and release
-evidence. The skill's semantic release version is independent of policy schema
-versions. One tagged release serves both agents, with separate installation
+A new draft starts at V5 unless the user's requirements need a version-6-only
+field and discovery lists version 6 in `policy.publishable`. The skill's semantic release version is independent
+of policy schema versions. Tag `v1.0.0` is only `liskov-policy`. Other skills,
+including `liskov-discover`, are not a release until a tag says so. One tagged release serves both agents, with separate installation
 instructions and evaluations against the same fixtures. No release/tag workflow
 is configured yet. Policy validation and execution authority remain with Liskov
 and the supported `proof liskov` CLI.

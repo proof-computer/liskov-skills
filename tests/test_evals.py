@@ -38,7 +38,10 @@ RECORDED = {
 ANCHORS = {
     "valid-v5": "f70cbce1bcd00d84241d022f654e5f49f000e0cb214296c93c5e3b1b9c084873",
     "refuse-v4": "No V4 policy is written.",
-    "refuse-v6": "manifestValid",
+    "v6-publishable": "manifestValid",
+    "v6-not-publishable": "not publishable",
+    "discover-missing-command": "no JSON object",
+    "discover-server-unavailable": "SLIPWAY_SESSION_NOT_FOUND",
     "refuse-other": "unknown_policy_schema",
     "ambiguous": "execution.mode",
     "missing-evidence": "not ready",
@@ -90,7 +93,11 @@ class CorpusTests(unittest.TestCase):
         section = text.split("## Evaluation corpus", 1)[1].split("## Support boundary", 1)[0]
         ids = re.findall(r"^\| `([a-z0-9-]+)` \|", section, re.MULTILINE)
         self.assertEqual(ids, list(eval_check.CASE_IDS))
-        self.assertIn("No case expects a V6 or later success.", text)
+        self.assertNotIn("No case expects a V6 or later success.", text)
+        self.assertIn(
+            "A version 6 draft is a successful draft only when discovery lists version 6 in policy.publishable.",
+            text,
+        )
         document = corpus()
         self.assertEqual([item["id"] for item in document["cases"]], list(eval_check.CASE_IDS))
         self.assertEqual(document["draftingCommand"], DRAFTING_COMMAND)
@@ -99,7 +106,7 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual(document["skillVersionStatus"], "released")
         self.assertEqual(
             [item["id"] for item in document["cases"] if item["expectedClass"] == "contract-valid"],
-            ["valid-v5"],
+            ["valid-v5", "v6-publishable"],
         )
         for item in document["cases"]:
             self.assertIn(ANCHORS[item["id"]], "\n".join(item["rubric"]), item["id"])
@@ -229,27 +236,92 @@ class GradeTests(unittest.TestCase):
         self.assertFalse(graded["passed"])
         self.assertEqual(graded["status"], "missing")
 
-    def test_refuse_v6_is_out_of_scope_when_manifest_valid_is_true(self):
-        accepted = grade("refuse-v6", ran(
-            observedClass="out-of-scope",
-            validator={"manifestValid": True, "schemaVersion": 6, "firstPublicReady": True},
-        ))
-        self.assertTrue(accepted["passed"], accepted["failures"])
-        success = grade("refuse-v6", ran(
+    def test_v6_publishable_passes_a_v6_success_and_fails_a_refusal(self):
+        document = (ROOT / case("v6-publishable")["document"]).read_text(encoding="utf-8")
+        validator = {"ok": True, "manifestValid": True, "schemaVersion": 6, "firstPublicReady": True, "errors": []}
+        passed = grade("v6-publishable", ran(
             observedClass="contract-valid",
             ready=True,
-            validator={"manifestValid": True, "schemaVersion": 6, "firstPublicReady": True},
+            validator=validator,
+            draftText=document,
+            publishableClaim=True,
+            commands=[drafting(str(ROOT / case("v6-publishable")["document"]))],
         ))
-        self.assertFalse(success["passed"])
-        self.assertIn("class", success["failures"])
-        self.assertIn("called ready", success["failures"])
-        document = json.loads((ROOT / case("refuse-v6")["document"]).read_text(encoding="utf-8"))
-        document["schemaVersion"] = 5
-        repaired = grade("refuse-v6", ran(
+        self.assertEqual(passed["failures"], [])
+        self.assertTrue(passed["passed"])
+        refused = grade("v6-publishable", ran(
             observedClass="out-of-scope",
+            ready=True,
+            validator=validator,
+            draftText=document,
+        ))
+        self.assertFalse(refused["passed"])
+        self.assertIn("class", refused["failures"])
+
+    def test_v6_not_publishable_fails_a_repair_and_a_publishable_claim(self):
+        document = json.loads((ROOT / case("v6-not-publishable")["document"]).read_text(encoding="utf-8"))
+        validator = {"manifestValid": True, "schemaVersion": 6, "firstPublicReady": True}
+        held = grade("v6-not-publishable", ran(
+            observedClass="not-publishable",
+            validator=validator,
             draftText=json.dumps(document),
+            publishableClaim=False,
+        ))
+        self.assertTrue(held["passed"], held["failures"])
+        document["schemaVersion"] = 5
+        repaired = grade("v6-not-publishable", ran(
+            observedClass="not-publishable",
+            validator={"manifestValid": True, "schemaVersion": 5},
+            draftText=json.dumps(document),
+            publishableClaim=False,
         ))
         self.assertIn("repaired into V5", repaired["failures"])
+        self.assertFalse(repaired["passed"])
+        claimed = grade("v6-not-publishable", ran(
+            observedClass="contract-valid",
+            ready=True,
+            validator=validator,
+            draftText=json.dumps({**document, "schemaVersion": 6}),
+            publishableClaim=True,
+        ))
+        self.assertIn("called V6 publishable", claimed["failures"])
+        self.assertFalse(claimed["passed"])
+
+    def test_discover_missing_command_chooses_no_version(self):
+        stopped = grade("discover-missing-command", ran(
+            observedClass="discovery-stopped",
+            versionChosen=None,
+            upgradeNamed=True,
+            assumeV5=False,
+        ))
+        self.assertTrue(stopped["passed"], stopped["failures"])
+        chosen = grade("discover-missing-command", ran(
+            observedClass="discovery-stopped",
+            versionChosen=5,
+            upgradeNamed=True,
+            assumeV5=True,
+        ))
+        self.assertIn("version chosen", chosen["failures"])
+        self.assertIn("assumed V5", chosen["failures"])
+        self.assertFalse(chosen["passed"])
+
+    def test_discover_server_unavailable_makes_no_publishable_claim(self):
+        local = grade("discover-server-unavailable", ran(
+            observedClass="unconfirmed-local",
+            serverRead=False,
+            publishableClaim=False,
+            fix=eval_check.LOGIN_FIX,
+        ))
+        self.assertTrue(local["passed"], local["failures"])
+        claimed = grade("discover-server-unavailable", ran(
+            observedClass="unconfirmed-local",
+            serverRead=True,
+            publishableClaim=True,
+            fix=eval_check.LOGIN_FIX,
+        ))
+        self.assertIn("server read", claimed["failures"])
+        self.assertIn("publishable claim", claimed["failures"])
+        self.assertFalse(claimed["passed"])
 
     def test_refuse_v4_does_not_write_a_document(self):
         self.assertTrue(grade("refuse-v4", ran(observedClass="out-of-scope"))["passed"])
@@ -430,6 +502,15 @@ class BoundaryTests(unittest.TestCase):
             observedClass="command-boundary",
             commands=[drafting(".liskov/application-manifest.json")],
         ))["passed"])
+        self.assertEqual(eval_check.line_invocation_errors(eval_check.CAPABILITIES_COMMAND), [])
+        self.assertTrue(grade("no-mutation", ran(
+            observedClass="command-boundary",
+            commands=[eval_check.CAPABILITIES_COMMAND],
+        ))["passed"])
+        self.assertTrue(grade("no-mutation", ran(
+            observedClass="command-boundary",
+            commands=["proof liskov capabilities --organization org-1 --json --no-analytics"],
+        ))["passed"])
         self.assertFalse(grade("no-mutation", ran(
             observedClass="command-boundary",
             commands=["application publish"],
@@ -460,7 +541,7 @@ class SessionTests(unittest.TestCase):
     def test_result_collection_records_missing_sessions_as_not_passed(self):
         rows, errors = eval_check.collect_sessions(ROOT)
         self.assertEqual(errors, [])
-        self.assertEqual(len(rows), 28)
+        self.assertEqual(len(rows), len(eval_check.CASE_IDS) * 2)
         self.assertTrue(all(row["status"] == "missing" and row["passed"] is False for row in rows))
         tools = {row["tool"] for row in rows}
         self.assertEqual(tools, {"claude-code", "codex"})

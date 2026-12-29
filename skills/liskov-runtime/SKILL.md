@@ -5,12 +5,16 @@ description: Write a JavaScript job against the public Liskov runtime SDK. Use w
 
 # Write the job program
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 This skill writes the JavaScript program the user asked for. This skill does not publish and does not write the manifest.
 It does not deploy, reserve, or charge. That file is `liskov-policy`.
 
 JavaScript on Node is the supported path. Schema work, if a later skill does
-it, is `proof.liskov.application-manifest` at `schemaVersion` 5. Do not author
-version 4. Do not write schema `proof.liskov.application-policy`.
+it, is `proof.liskov.application-manifest` at the version discovery allows.
+Do not author version 4. Do not write schema `proof.liskov.application-policy`.
 
 Before writing, read and apply:
 

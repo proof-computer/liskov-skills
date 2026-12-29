@@ -23,7 +23,19 @@
       "claude-code": "missing",
       "codex": "missing"
     },
-    "refuse-v6": {
+    "v6-publishable": {
+      "claude-code": "missing",
+      "codex": "missing"
+    },
+    "v6-not-publishable": {
+      "claude-code": "missing",
+      "codex": "missing"
+    },
+    "discover-missing-command": {
+      "claude-code": "missing",
+      "codex": "missing"
+    },
+    "discover-server-unavailable": {
       "claude-code": "missing",
       "codex": "missing"
     },

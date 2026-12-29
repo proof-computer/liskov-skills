@@ -1,6 +1,6 @@
 {
   "name": "liskov-skills",
-  "description": "Shared Liskov skills. The liskov-policy plugin at release 1.0.0 drafts a local application manifest at proof.liskov.application-manifest version 5. Writing the file does not publish, deploy, or spend.",
+  "description": "Shared Liskov skills. On this checkout, liskov-policy drafts a local application manifest at the version discovery allows. That sentence is not a description of tag v1.0.0. Writing the file does not publish, deploy, or spend.",
   "owner": {
     "name": "PROOF Computer"
   },

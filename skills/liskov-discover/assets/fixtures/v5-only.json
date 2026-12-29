@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "cli": {
+    "package": "@proof-computer/proof-cli-liskov",
+    "version": "0.21.0",
+    "policyBundle": {
+      "sourceDigest": "sha256:fixture",
+      "commit": "fixture"
+    }
+  },
+  "policy": {
+    "validates": [
+      {
+        "schema": "proof.liskov.application-manifest",
+        "schemaVersion": 5
+      },
+      {
+        "schema": "proof.liskov.application-manifest",
+        "schemaVersion": 6
+      }
+    ],
+    "server": {
+      "state": "available",
+      "reason": null,
+      "generation": "98",
+      "publishable": [
+        {
+          "schema": "proof.liskov.application-manifest",
+          "schemaVersion": 5
+        }
+      ],
+      "javascriptLite": null
+    },
+    "publishable": [
+      {
+        "schema": "proof.liskov.application-manifest",
+        "schemaVersion": 5
+      }
+    ],
+    "javascriptLite": null
+  },
+  "organization": {
+    "id": "org-fixture",
+    "plan": {
+      "id": "team"
+    },
+    "features": {
+      "custodySigner": false,
+      "runtimeSshByoTailscale": true,
+      "runtimeSshManaged": true
+    }
+  }
+}

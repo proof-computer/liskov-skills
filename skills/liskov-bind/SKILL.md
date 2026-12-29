@@ -1,9 +1,13 @@
 ---
 name: liskov-bind
-description: Create a Liskov Application from an id the user stated, then set the server source binding. Use when asked to create that Application or bind its GitHub source for retained Manifest V5 (schema proof.liskov.application-manifest, schemaVersion 5). It does not publish and it does not spend.
+description: Create a Liskov Application from an id the user stated, then set the server source binding. Use when asked to create that Application or bind its GitHub source for the version discovery allows (schema proof.liskov.application-manifest). It does not publish and it does not spend.
 ---
 
 # Create an Application and bind its source
+
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
 
 This skill creates one Application from an id the user stated, then sets the
 server source binding. It does not publish and it does not spend. It does not
@@ -14,9 +18,10 @@ orders the work as create, then source binding, then attest, then policy
 publish. This skill stops before attest and publish. Attest is liskov-release.
 Policy publish is liskov-publish. Drafting the manifest is liskov-policy.
 
-V5 only. Do not author version 4. Do not write
+Do not author version 4. Do not write
 `proof.liskov.application-policy`. `application import` and `application
-publish` are version 4 and out of scope.
+publish` are version 4 and out of scope. The manifest version is the one
+discovery allows.
 
 Before acting, read and apply:
 

@@ -5,6 +5,10 @@ description: "From one Liskov symptom to one next action. Read status, the Actio
 
 # One symptom, one next action
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 Start from one symptom on one Application the user named. End at exactly one
 next action. Do not propose a second action in the same breath.
 

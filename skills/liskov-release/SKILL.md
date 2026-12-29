@@ -5,6 +5,10 @@ description: Put a customer's build in GitHub by pinning to IPFS and attesting w
 
 # Pin and attest on GitHub
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 This skill writes the caller's GitHub workflow for an IPFS pin and a GitHub
 OIDC attestation. The workflow has no spend credential. This skill does not
 publish, import, deploy, reserve, or charge.
@@ -14,8 +18,8 @@ the server source binding. That later admin step is `liskov-bind`. Do not run
 that step.
 
 Schema work, when a later skill does it, is
-`proof.liskov.application-manifest` at `schemaVersion` 5. Do not author version
-4. Do not write schema `proof.liskov.application-policy`.
+`proof.liskov.application-manifest` at the version discovery allows. Do not
+author version 4. Do not write schema `proof.liskov.application-policy`.
 
 Before writing, read and apply:
 

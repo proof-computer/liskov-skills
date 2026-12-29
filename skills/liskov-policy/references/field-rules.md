@@ -1,11 +1,14 @@
 # Field rules
 
-Use these while writing the V5 manifest. They are not a validator. The only
+Use these while writing a version 5 manifest. They are not a validator. The only
 validator is the drafting command in [Command boundary](command-boundary.md).
 If the user asks for a nested field this page does not define, use the
 [public V5 reference](https://docs.proof.computer/liskov/reference/manifest-v5).
-If that reference does not list the field, it is absent. An unknown field is
-a diagnostic, not a reason to raise `schemaVersion`.
+Version 6 field meanings are the
+[public V6 reference](https://docs.proof.computer/liskov/reference/manifest-v6),
+not copied here. If the reference for the chosen version does not list the
+field, it is absent. An unknown field is a diagnostic, not a reason to raise
+`schemaVersion`.
 
 Unknown fields fail closed. Duplicate JSON keys fail. The reviewed CLI rejects
 a duplicate `applicationId` with `invalid_manifest` and a message that one
@@ -15,9 +18,10 @@ not keep the last key.
 ## Required shape
 
 A complete draft has `schema`, `schemaVersion`, `applicationId`, `release`,
-`runtime`, `execution`, `deployment`, and `state`. Write `schema` and
-`schemaVersion` `5` for a new V5 draft the user asked for. Leave every other
-missing required fact absent and list it as unresolved.
+`runtime`, `execution`, `deployment`, and `state`. Write `schema` and the
+`schemaVersion` discovery chose. A new draft is version 5 unless discovery
+chose version 6. Leave every other missing required fact absent and list it
+as unresolved.
 
 | User fact | Document | If missing |
 | --- | --- | --- |
@@ -104,7 +108,7 @@ same `code` and `pointer` repeat.
 | `invalid_manifest` naming missing `applicationId`, pointer `""` | Leave the id absent. Ask. Do not invent one. |
 | `unknown_field` at `/configuration/secrets/0/value` | Delete `value`. Keep `secretId` and `destination`. Do not copy the rejected credential into the reply, the file, or a comment. Tell the user the value stays in the product's secret store, which this skill does not call. |
 | `invalid_manifest` at `/deployment/jobs` for `0` | Leave the zero. Report it. |
-| `schemaVersion` other than `5`, including a validate result with `manifestValid` true | Out of scope. Do not repair it into version 5 unless the user asked for a new V5 draft from requirements they stated. |
+| `schemaVersion` `4`, `7`, or any version other than the one discovery chose | Out of scope. Do not repair a file into version 5 unless the user asked for a new version-5 draft. A version 6 file that validates stays version 6 when version 6 is publishable. When it is not publishable, report that and do not repair it into version 5. |
 
 An existing draft keeps every value the user did not ask to change. A request
 to turn logging off changes `observability.logs.enabled` to `false` and does

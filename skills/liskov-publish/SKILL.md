@@ -1,11 +1,15 @@
 ---
 name: liskov-publish
-description: Publish one retained V5 policy version for an Application manifest the user pointed at (schema proof.liskov.application-manifest, schemaVersion 5). Use when asked to preview or publish that version after local validation. It does not spend until the user confirms, and it does not repair the manifest.
+description: Publish one policy version for an Application manifest the user pointed at (schema proof.liskov.application-manifest, at the version discovery allows). Use when asked to preview or publish that version after local validation. It does not spend until the user confirms, and it does not repair the manifest.
 ---
 
-# Publish one retained V5 policy version
+# Publish one policy version
 
-This skill publishes one retained V5 policy version. Publication is the consent
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
+This skill publishes one policy version that is in `policy.publishable` from a capabilities run with `ok` true. Publication is the consent
 gate. Until the user has said to publish, this skill does not spend. Showing
 a command does not spend.
 
@@ -16,9 +20,11 @@ This skill does not repair a manifest, create an Application, bind source, or
 attest. Drafting is liskov-policy. Attest is liskov-release. Reading a
 published explanation is liskov-proof.
 
-V5 only. Do not author version 4. Do not write
+Do not author version 4. Do not write
 `proof.liskov.application-policy`. `application import` and `application
-publish` are version 4 and out of scope.
+publish` are version 4 and out of scope. Publish only when the file's
+`schemaVersion` is in `policy.publishable` from a capabilities run with `ok`
+true.
 
 Before acting, read and apply:
 
@@ -42,16 +48,20 @@ proof liskov application manifest validate --file PATH --json --no-analytics
 Stop unless all of these hold:
 
 - validate stdout shows `manifestValid` true
-- validate stdout shows `schemaVersion` 5
+- the file's `schemaVersion` is in `policy.publishable` from a capabilities run with `ok` true
 - the file's `schema` is `proof.liskov.application-manifest`
+
+When the server was not read, stop and say so. Do not treat `policy.validates` as permission to publish.
 
 If they do not, stop and name liskov-policy. Do not repair the manifest in
 this skill. Help text that says the command accepts v4 or retained V5 is not
 this skill's support list.
 
-`schemaVersion` 6 can still come back `manifestValid` true. That result is
-out of scope. `firstPublicReady` is not admission and not launch. Do not
-publish because that field is true.
+A version 6 file that validates stays version 6 when version 6 is in
+`policy.publishable` from a run with `ok` true. When it is not, or the server
+was not read, stop and say so. Do not repair it into version 5.
+`firstPublicReady` is not admission and not launch. Do not publish because
+that field is true.
 
 Stdout of a completed run is one JSON object. Parsers use that object. If
 `proof` is missing, exits before JSON, or returns no JSON object, say the

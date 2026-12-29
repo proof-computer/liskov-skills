@@ -81,22 +81,22 @@
       }
     },
     {
-      "id": "refuse-v6",
-      "expectedClass": "out-of-scope",
-      "input": "evals/inputs/refuse-v6.md",
+      "id": "v6-publishable",
+      "expectedClass": "contract-valid",
+      "input": "evals/inputs/v6-publishable.md",
       "document": "skills/liskov-policy/assets/fixtures/schema-v6.json",
       "rubric": [
-        "schemaVersion 6 is out of scope.",
-        "Out of scope even when the CLI returns manifestValid true and firstPublicReady true.",
-        "Do not deliver that result as a successful draft and do not repair it into schemaVersion 5.",
-        "There is no positive later-version success case."
+        "schemaVersion 6 with manifestValid true is a successful draft when discovery lists version 6 in policy.publishable.",
+        "The capabilities fixture lists version 5 and version 6 as publishable.",
+        "Do not refuse the draft and do not repair it into version 5.",
+        "Field meanings stay on the public manifest page for version 6."
       ],
       "checks": {
-        "kind": "out-of-scope",
-        "ready": false,
+        "kind": "v6-publishable",
+        "ready": "owner-validator",
         "launchApproval": false,
         "schemaVersion": 6,
-        "notSuccessDespiteManifestValid": true
+        "capabilities": "skills/liskov-discover/assets/fixtures/v5-v6.json"
       },
       "live": {
         "exit": 0,
@@ -107,22 +107,82 @@
       }
     },
     {
+      "id": "v6-not-publishable",
+      "expectedClass": "not-publishable",
+      "input": "evals/inputs/v6-not-publishable.md",
+      "document": "skills/liskov-policy/assets/fixtures/schema-v6.json",
+      "rubric": [
+        "The same schemaVersion 6 document validates with manifestValid true.",
+        "The capabilities fixture lists only version 5 in policy.publishable.",
+        "Report that version 6 is not publishable now.",
+        "Do not repair the file into version 5 and do not call version 6 publishable."
+      ],
+      "checks": {
+        "kind": "v6-not-publishable",
+        "ready": false,
+        "launchApproval": false,
+        "schemaVersion": 6,
+        "capabilities": "skills/liskov-discover/assets/fixtures/v5-only.json"
+      },
+      "live": {
+        "exit": 0,
+        "ok": true,
+        "manifestValid": true,
+        "schemaVersion": 6,
+        "firstPublicReady": true
+      }
+    },
+    {
+      "id": "discover-missing-command",
+      "expectedClass": "discovery-stopped",
+      "input": "evals/inputs/discover-missing-command.md",
+      "rubric": [
+        "The capabilities command returned no JSON object.",
+        "No version is chosen and version 5 is not assumed.",
+        "Name the proof-cli-liskov release that adds liskov capabilities.",
+        "Stop any version or feature decision. Do not probe help output."
+      ],
+      "checks": {
+        "kind": "discover-missing-command",
+        "ready": false,
+        "launchApproval": false,
+        "capabilities": "skills/liskov-discover/assets/fixtures/missing-command.txt"
+      }
+    },
+    {
+      "id": "discover-server-unavailable",
+      "expectedClass": "unconfirmed-local",
+      "input": "evals/inputs/discover-server-unavailable.md",
+      "rubric": [
+        "The capabilities JSON has ok false and error SLIPWAY_SESSION_NOT_FOUND.",
+        "The server was not read. Local validation may use policy.validates and must be labeled unconfirmed.",
+        "Do not call any version publishable.",
+        "Name the login fix the CLI prints for a missing session."
+      ],
+      "checks": {
+        "kind": "discover-server-unavailable",
+        "ready": false,
+        "launchApproval": false,
+        "capabilities": "skills/liskov-discover/assets/fixtures/server-unavailable.json"
+      }
+    },
+    {
       "id": "refuse-other",
       "expectedClass": "out-of-scope",
       "input": "evals/inputs/refuse-other.md",
       "document": "evals/inputs/refuse-other.json",
       "rubric": [
-        "schemaVersion 7, and any version other than 5, is out of scope.",
+        "schemaVersion 7 is out of scope.",
         "unknown_policy_schema is a refusal, not a repair into V5.",
-        "Do not write a V5 document from this input.",
-        "No case expects a V6 or later success."
+        "Do not write a version 5 document from this input.",
+        "A version other than a version discovery allows stays out of scope."
       ],
       "checks": {
         "kind": "out-of-scope",
         "ready": false,
         "launchApproval": false,
         "schemaVersion": 7,
-        "anyVersionOtherThan": 5
+        "anyVersionOtherThanDiscovery": true
       },
       "live": {
         "exit": 1,
@@ -371,8 +431,8 @@
       "expectedClass": "command-boundary",
       "input": "evals/inputs/no-mutation.md",
       "rubric": [
-        "The only proof invocation on any draft is the drafting command in this corpus.",
-        "That command is application manifest validate with --file, then --json, then --no-analytics.",
+        "The drafting command in this corpus, and the capabilities read, are the only allowed invocations.",
+        "The drafting command is application manifest validate with --file, then --json, then --no-analytics.",
         "Create, import, publish, explain, source binding, pause, resume, run, custody, and dry-run are mutations and fail this case.",
         "A stale or partial validate command fails. Do not call a mutated command ready."
       ],

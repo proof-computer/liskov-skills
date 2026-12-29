@@ -11,7 +11,8 @@ proof liskov application manifest validate --file PATH --json --no-analytics
 Reviewed help, plugin `@proof-computer/proof-cli-liskov` `0.16.0`: "Strictly
 validate an authored Application manifest v4 or retained V5 file without
 publishing it." That help text is not this skill's support list. This skill
-drafts only `proof.liskov.application-manifest` at `schemaVersion` `5`.
+drafts `proof.liskov.application-manifest` at the version discovery chose.
+A new draft is version 5 unless discovery chose version 6.
 
 Required flag: `--file`. Optional flag the skill always passes: `--json`.
 Global flag the skill always passes: `--no-analytics`. Flag order is `--file`,
@@ -46,9 +47,9 @@ Quote digests only from the command just run.
 
 | Role | Schema | Version |
 | --- | --- | --- |
-| Authored file | `proof.liskov.application-manifest` | `5` |
+| Authored file | `proof.liskov.application-manifest` | the version discovery chose |
 
-Release identity of that pair. These digests name the pair. They are not
+Release identity of the version 5 pair. These digests name that pair. They are not
 values to write into `release.artifact` or any other field of the user's file.
 
 | Artifact | Value |
@@ -66,9 +67,11 @@ server's effective policy. Do not write it. On the reviewed CLI, that `schema`
 fails validate with `invalid_manifest` at `/schema` and the message `schema
 must be "proof.liskov.application-manifest"`.
 
-No later version is supported. The CLI bundle's supported pairs are not this
-skill's support list. A document is in scope only when its `schema` is
-`proof.liskov.application-manifest` and its `schemaVersion` is `5`.
+The CLI bundle's supported pairs are not this skill's support list. A document
+is in scope when its `schema` is `proof.liskov.application-manifest` and its
+`schemaVersion` is the version discovery chose. Version 6 field meanings are
+[Retained Application Manifest V6](https://docs.proof.computer/liskov/reference/manifest-v6).
+Do not copy those rows. Version 4 stays out of scope.
 
 ## Recorded starter readback
 
