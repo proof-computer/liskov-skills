@@ -1,6 +1,6 @@
 ---
 name: liskov-workload
-description: Decide whether a program fits the Liskov phone fleet before anyone writes a manifest. Use when asked if a check, probe, server, batch, or schedule can run on this fleet. Does not write a manifest, does not publish, and runs no proof command.
+description: Decide whether a program fits the Liskov phone fleet before anyone writes a manifest. Use when asked if a check, probe, server, batch, or schedule can run on this fleet. Does not write a manifest and does not publish. The only proof command is the capabilities read liskov-discover applies.
 ---
 
 # Decide whether a program fits this fleet
@@ -10,7 +10,7 @@ description: Decide whether a program fits the Liskov phone fleet before anyone 
 Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
 
 This skill decides fit before anyone writes a manifest. This skill does not write a manifest and does not publish.
-It writes no workflow and runs no `proof` command. It does not deploy, reserve, or charge.
+It writes no workflow. The only proof command is the capabilities read that liskov-discover applies. It does not deploy, reserve, or charge.
 
 The fleet is ARM, residential, memory-constrained, intermittently reachable,
 and outbound-only. One job is one phone. Public parallelism above 1 is not a

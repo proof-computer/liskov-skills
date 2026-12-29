@@ -63,8 +63,8 @@ validation and evaluations before release. See [AGENTS.md](AGENTS.md).
 
 ## Compatibility and releases
 
-A new draft starts at V5 unless discovery says a version-6 field is needed and
-version 6 is publishable. The skill's semantic release version is independent
+A new draft starts at V5 unless the user's requirements need a version-6-only
+field and discovery lists version 6 in `policy.publishable`. The skill's semantic release version is independent
 of policy schema versions. Tag `v1.0.0` is only `liskov-policy`. Other skills,
 including `liskov-discover`, are not a release until a tag says so. One tagged release serves both agents, with separate installation
 instructions and evaluations against the same fixtures. No release/tag workflow

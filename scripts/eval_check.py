@@ -517,13 +517,10 @@ def discover_verdict(document) -> dict:
     validates = schema_versions(policy.get("validates"))
     if document.get("ok") is not True:
         error = document.get("error")
-        message = document.get("message") if isinstance(document.get("message"), str) else ""
         if error in LOGIN_ERRORS:
             fix = LOGIN_FIX
         elif error in ORGANIZATION_ERRORS:
             fix = "--organization"
-        elif error == "capabilities_unavailable" and "Upgrade" in message:
-            fix = "upgrade"
         else:
             fix = None
         return {

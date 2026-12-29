@@ -2,7 +2,10 @@
 
 Read this while editing configuration. It is not a second workflow.
 
-## The one command
+## The one command this skill prints
+
+The capabilities read that liskov-discover applies is the one exception. It is
+not printed here. This skill prints only:
 
 ```sh
 proof liskov application manifest validate --file PATH --json --no-analytics
@@ -38,7 +41,9 @@ Run the command at most three times.
 
 ## Organization
 
-This skill does not select an organization and does not call the network.
+This skill does not select an organization for validate and does not pass
+`--organization` to that command. Organization selection for the capabilities
+read is liskov-discover.
 
 [Configuration and environment precedence](https://docs.proof.computer/liskov/reference/configuration-precedence)
 says `--organization` and `LISKOV_ORGANIZATION` select one organization for
@@ -61,7 +66,8 @@ fields. Leave them out of the file.
 
 ## Commands that are not configuration
 
-Do not run any command except the validate command above. In particular:
+Do not run any command except validate and the capabilities read that
+liskov-discover applies. In particular:
 
 | Command | Rule |
 | --- | --- |

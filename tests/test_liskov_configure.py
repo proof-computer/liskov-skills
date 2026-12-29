@@ -12,6 +12,7 @@ REFUSALS = (
     "never a credential",
     "decimal string",
     "Console",
+    "capabilities read that liskov-discover applies",
 )
 FORBIDDEN = (
     "sk_live",

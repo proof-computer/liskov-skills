@@ -43,11 +43,12 @@ Read stdout as one JSON object.
 
 `ok` false means the server was not read. `policy.server`, `policy.publishable`, and `policy.javascriptLite` are not a publishable list. You may draft and validate locally against `policy.validates`, and you must say the server was not read and that those versions are unconfirmed. Do not call any version publishable.
 
-Name the fix the CLI printed:
+Name the fix the JSON `error` carries. With `--json`, a failure object is `ok`, `error`, `cli`, `policy`, and `organization`. It has no `message` and no hint.
 
 - `SLIPWAY_SESSION_NOT_FOUND` or `SLIPWAY_SESSION_UNAUTHORIZED`: `proof liskov login`
 - `LISKOV_ORGANIZATION_SELECTOR_REQUIRED`, `not_a_member`, `invalid_organization_selector`, or `organization_not_found`: `--organization`
-- `capabilities_unavailable`: the fix printed with that error. Name an upgrade only when the CLI printed an upgrade hint. A network failure does not.
+- `SLIPWAY_SESSION_READ_FAILED`: the session file could not be read, or the service URL is bad. No fix is named.
+- `capabilities_unavailable`: the server was not read. JSON does not distinguish a network failure from a server that predates the capabilities route. Name both causes. Do not assert an upgrade.
 
 ## 4. When the command is missing
 

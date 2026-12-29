@@ -60,6 +60,47 @@ class DiscoverFixtureTests(unittest.TestCase):
         self.assertIs(missing["assumeV5"], False)
         self.assertIs(missing["stop"], True)
 
+    def test_json_failures_do_not_name_an_upgrade_from_a_message(self):
+        validates = [{
+            "schema": "proof.liskov.application-manifest",
+            "schemaVersion": 5,
+        }]
+        unavailable = eval_check.discover_verdict({
+            "ok": False,
+            "error": "capabilities_unavailable",
+            "message": "Upgrade the CLI; this server does not serve organization capabilities.",
+            "policy": {"validates": validates, "publishable": None},
+            "organization": None,
+        })
+        self.assertEqual(unavailable["outcome"], "server-unavailable")
+        self.assertIs(unavailable["serverRead"], False)
+        self.assertIs(unavailable["upgradeNamed"], False)
+        self.assertIsNone(unavailable["fix"])
+        self.assertEqual(unavailable["publishable"], [])
+        unread = eval_check.discover_verdict({
+            "ok": False,
+            "error": "SLIPWAY_SESSION_READ_FAILED",
+            "policy": {"validates": validates},
+            "organization": None,
+        })
+        self.assertEqual(unread["outcome"], "server-unavailable")
+        self.assertIsNone(unread["fix"])
+        self.assertIs(unread["upgradeNamed"], False)
+
+    def test_graded_codes_and_features_appear_in_the_skill(self):
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        codes = eval_check.LOGIN_ERRORS | eval_check.ORGANIZATION_ERRORS | {
+            "SLIPWAY_SESSION_READ_FAILED",
+            "capabilities_unavailable",
+        }
+        for code in codes:
+            self.assertIn(f"`{code}`", text)
+        for feature in eval_check.FEATURE_TASKS:
+            self.assertIn(feature, text)
+        self.assertIn("does not distinguish a network failure", text)
+        self.assertIn("No fix is named", text)
+        self.assertNotIn("Name an upgrade only when", text)
+
     def test_every_other_skill_links_discover_and_none_refuse_version_6(self):
         skills = sorted(path for path in (ROOT / "skills").iterdir() if (path / "SKILL.md").is_file())
         names = [path.name for path in skills]

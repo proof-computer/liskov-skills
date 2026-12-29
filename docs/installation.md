@@ -19,8 +19,8 @@ tagged release.
 - Codex CLI `0.157.1`
 
 The skill drafts `proof.liskov.application-manifest` at the version discovery
-allows. A new draft is version 5 unless discovery says the user's requirements
-need a version-6 field and version 6 is publishable.
+allows. A new draft is version 5 unless the user's requirements need a
+version-6-only field and discovery lists version 6 in `policy.publishable`.
 Writing a local draft is not publication and not spend. Install is this public
 git repository plus the commands below. It does not use the private
 liskov-agent-orchestrator repository, an absolute machine path, or a copied

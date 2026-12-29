@@ -4,9 +4,10 @@ Read this while deciding. It is not a second workflow.
 
 ## No command
 
-This skill runs no `proof` command and no `proof liskov` command. It does not
-write a manifest, so it does not validate one. It does not publish, deploy,
-reserve, or charge.
+This skill runs no proof command of its own. The one exception is the
+capabilities read that liskov-discover applies before a version or feature
+decision. It does not write a manifest, so it does not validate one. It does
+not publish, deploy, reserve, or charge.
 
 Do not copy a schema into the skill. Do not implement a validator. A refusal
 to run a command is not a validate result.

@@ -13,6 +13,7 @@ REFUSALS = (
     "does not publish",
     "no public inbound",
     "state.mode",
+    "capabilities read that liskov-discover applies",
 )
 FORBIDDEN = (
     "sk_live",

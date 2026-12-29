@@ -9,7 +9,7 @@ description: Publish one policy version for an Application manifest the user poi
 
 Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
 
-This skill publishes one policy version discovery allows. Publication is the consent
+This skill publishes one policy version that is in `policy.publishable` from a capabilities run with `ok` true. Publication is the consent
 gate. Until the user has said to publish, this skill does not spend. Showing
 a command does not spend.
 
@@ -22,7 +22,9 @@ published explanation is liskov-proof.
 
 Do not author version 4. Do not write
 `proof.liskov.application-policy`. `application import` and `application
-publish` are version 4 and out of scope. Publish the version discovery allows.
+publish` are version 4 and out of scope. Publish only when the file's
+`schemaVersion` is in `policy.publishable` from a capabilities run with `ok`
+true.
 
 Before acting, read and apply:
 
@@ -46,17 +48,20 @@ proof liskov application manifest validate --file PATH --json --no-analytics
 Stop unless all of these hold:
 
 - validate stdout shows `manifestValid` true
-- validate stdout shows the `schemaVersion` discovery chose
+- the file's `schemaVersion` is in `policy.publishable` from a capabilities run with `ok` true
 - the file's `schema` is `proof.liskov.application-manifest`
+
+When the server was not read, stop and say so. Do not treat `policy.validates` as permission to publish.
 
 If they do not, stop and name liskov-policy. Do not repair the manifest in
 this skill. Help text that says the command accepts v4 or retained V5 is not
 this skill's support list.
 
-A version 6 file that validates stays version 6 when version 6 is
-publishable. When it is not publishable, stop and say so. Do not repair it
-into version 5. `firstPublicReady` is not admission and not launch. Do not
-publish because that field is true.
+A version 6 file that validates stays version 6 when version 6 is in
+`policy.publishable` from a run with `ok` true. When it is not, or the server
+was not read, stop and say so. Do not repair it into version 5.
+`firstPublicReady` is not admission and not launch. Do not publish because
+that field is true.
 
 Stdout of a completed run is one JSON object. Parsers use that object. If
 `proof` is missing, exits before JSON, or returns no JSON object, say the

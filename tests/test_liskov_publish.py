@@ -12,6 +12,8 @@ REFUSALS = (
     "do not invent",
     "firstPublicReady",
     "mutually exclusive",
+    "policy.publishable",
+    "When the server was not read, stop and say so.",
 )
 FORBIDDEN = (
     "sk_live",

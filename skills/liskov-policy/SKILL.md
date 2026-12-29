@@ -1,6 +1,6 @@
 ---
 name: liskov-policy
-description: Create or validate a local Liskov application manifest (schema proof.liskov.application-manifest). Use when asked to draft, repair, or check that manifest. A new draft is V5 unless discovery says a version-6 field is required and version 6 is publishable. Does not publish, deploy, reserve, or charge.
+description: Create or validate a local Liskov application manifest (schema proof.liskov.application-manifest). Use when asked to draft, repair, or check that manifest. A new draft is V5 unless the user's requirements need a version-6-only field and discovery lists version 6 in policy.publishable. Does not publish, deploy, reserve, or charge.
 ---
 
 # Draft a local application manifest

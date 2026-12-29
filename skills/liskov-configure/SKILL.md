@@ -13,7 +13,7 @@ This skill edits configuration on one existing local manifest the user
 pointed at: managed variables, secret references, Liskov logging, schedule,
 and spend caps. It then validates that file. It does not publish, create an
 Application, bind source, or spend. It does not call any command except
-validate.
+validate and the capabilities read that liskov-discover applies.
 
 Drafting a new manifest is liskov-policy. Publication is liskov-publish.
 Creating and binding are liskov-bind.
@@ -87,7 +87,8 @@ and has stated the amount. Do not invent `30d`.
 
 ## 3. Validation and repair
 
-The only command is:
+The capabilities read that liskov-discover applies is the one command besides
+validate. This skill prints only:
 
 ```sh
 proof liskov application manifest validate --file PATH --json --no-analytics
