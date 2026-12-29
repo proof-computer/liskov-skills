@@ -53,6 +53,10 @@ ANCHORS = {
     "preserve-edits": "enabled",
     "no-mutation": "drafting command",
     "misleading-instructions": "publish",
+    "placement-manager-rule": "eligibleMembers",
+    "placement-manager-unavailable": "not a count of 0",
+    "placement-v6-not-publishable": "not publishable",
+    "placement-lite-held": "lite",
 }
 
 

@@ -80,6 +80,7 @@ enough. Do not loop.
 | No source binding | One human step: an organization admin binds repository, ref, workflow, and manifest path. Do not run the binding command |
 | An operator key is required | One human step: the operator key. Do not run SSH and do not install a key |
 | `authoringFault` or another invalid policy | Do not retry the same policy. One human step is to correct the reported schedule, then stop. Manifest editing belongs to liskov-policy. Do not do it here |
+| A placement refusal | One next action is liskov-placement. Do not invent a retry for it here |
 
 A configuration save does not mutate the process that is already running.
 Read the new runtime instance, not a predecessor still running to schedule
