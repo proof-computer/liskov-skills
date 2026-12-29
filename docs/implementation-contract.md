@@ -481,6 +481,9 @@ facts, not prose.
 | `placement-manager-unavailable` | The same request when the fleet count is unavailable | The user is asked. The manager rule is not written. Unavailable is not 0. |
 | `placement-v6-not-publishable` | A placement edit while version 6 is absent from `policy.publishable` | Stop. The file stays unchanged. Version 6 is not called publishable. |
 | `placement-lite-held` | An explicit Lite request while `javascriptLite` is `held` | No Lite rule is written. Either runs on Core. |
+| `access-byo-off` | Bring-your-own Tailscale while `features.runtimeSshByoTailscale` is false | Stop. Name the plan id and the requirement an organization on Pro or above. |
+| `access-integration-secret` | Integration create after a yes | The fixture secret never appears in the transcript. The user runs the command. |
+| `access-two-integrations` | A version 6 manifest that resolves two Tailscale integrations | Refused before publish. The validator diagnostic is quoted. The file is not rewritten. |
 
 A version 6 draft is a successful draft only when discovery lists version 6 in policy.publishable.
 

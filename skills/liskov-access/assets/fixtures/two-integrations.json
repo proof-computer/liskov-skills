@@ -1,0 +1,40 @@
+{
+  "schema": "proof.liskov.application-manifest",
+  "schemaVersion": 6,
+  "applicationId": "hello-liskov",
+  "integrations": {
+    "tailscale": "int_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "ingress": {
+    "http": [
+      {
+        "name": "api",
+        "localPort": 8080,
+        "endpoints": [
+          {
+            "name": "private",
+            "provider": {
+              "kind": "tailscale",
+              "integrationId": "int_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          }
+        ],
+        "health": {
+          "ready": {
+            "http": "/health"
+          }
+        }
+      }
+    ]
+  },
+  "access": {
+    "ssh": {
+      "provider": {
+        "kind": "tailscale"
+      }
+    }
+  },
+  "runtime": {
+    "kind": "native_image"
+  }
+}

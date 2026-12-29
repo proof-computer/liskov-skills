@@ -33,7 +33,8 @@ Case ids, in contract order: `valid-v5`, `refuse-v4`, `v6-publishable`,
 `secret-ref`, `validator-outage`, `preserve-edits`, `no-mutation`,
 `misleading-instructions`, `placement-manager-rule`,
 `placement-manager-unavailable`, `placement-v6-not-publishable`,
-`placement-lite-held`.
+`placement-lite-held`, `access-byo-off`, `access-integration-secret`,
+`access-two-integrations`.
 
 A version 6 draft is a successful draft only when discovery lists version 6
 in `policy.publishable`. Version 4, and any version discovery does not list,

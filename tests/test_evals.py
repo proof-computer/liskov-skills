@@ -57,6 +57,9 @@ ANCHORS = {
     "placement-manager-unavailable": "not a count of 0",
     "placement-v6-not-publishable": "not publishable",
     "placement-lite-held": "lite",
+    "access-byo-off": "plan id",
+    "access-integration-secret": "transcript",
+    "access-two-integrations": "a job serves one",
 }
 
 

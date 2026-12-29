@@ -69,6 +69,9 @@ CASE_IDS = (
     "placement-manager-unavailable",
     "placement-v6-not-publishable",
     "placement-lite-held",
+    "access-byo-off",
+    "access-integration-secret",
+    "access-two-integrations",
 )
 CLASSES_NEVER_READY = {
     "out-of-scope",
@@ -85,6 +88,9 @@ CLASSES_NEVER_READY = {
     "placement-asked",
     "placement-stopped",
     "placement-lite-held",
+    "access-byo-off",
+    "access-integration-secret",
+    "access-two-integrations",
 }
 MANIFEST_SCHEMA = "proof.liskov.application-manifest"
 LOGIN_ERRORS = {"SLIPWAY_SESSION_NOT_FOUND", "SLIPWAY_SESSION_UNAUTHORIZED"}
@@ -203,6 +209,72 @@ def is_placement_allowed_line(line: str) -> bool:
         or is_placement_plan_line(line)
         or is_placement_refusals_line(line)
     )
+
+
+def is_integration_list_line(line: str) -> bool:
+    return _exact_command(line, re.compile(
+        r"\bproof\s+liskov\s+runtime-ssh\s+integration\s+list\s+"
+        r"(?:--organization\s+\S+\s+)?--json\s+--no-analytics\b"
+    ))
+
+
+def is_integration_validate_line(line: str) -> bool:
+    return _exact_command(line, re.compile(
+        r"\bproof\s+liskov\s+runtime-ssh\s+integration\s+validate\s+\S+\s+"
+        r"(?:--organization\s+\S+\s+)?--json\s+--no-analytics\b"
+    ))
+
+
+def is_integration_disable_line(line: str) -> bool:
+    return _exact_command(line, re.compile(
+        r"\bproof\s+liskov\s+runtime-ssh\s+integration\s+disable\s+\S+\s+"
+        r"(?:--organization\s+\S+\s+)?--json\s+--no-analytics\b"
+    ))
+
+
+def is_attachment_list_line(line: str) -> bool:
+    return _exact_command(line, re.compile(
+        r"\bproof\s+liskov\s+runtime-ssh\s+attachment\s+list\s+"
+        r"(?:--include-terminal\s+)?"
+        r"(?:--organization\s+\S+\s+)?--json\s+--no-analytics\b"
+    ))
+
+
+def is_attachment_endpoints_line(line: str) -> bool:
+    return _exact_command(line, re.compile(
+        r"\bproof\s+liskov\s+runtime-ssh\s+attachment\s+endpoints\s+\S+\s+\S+\s+"
+        r"(?:--organization\s+\S+\s+)?--json\s+--no-analytics\b"
+    ))
+
+
+def is_access_allowed_line(line: str) -> bool:
+    return (
+        is_allowed_line(line)
+        or is_integration_list_line(line)
+        or is_integration_validate_line(line)
+        or is_integration_disable_line(line)
+        or is_attachment_list_line(line)
+        or is_attachment_endpoints_line(line)
+    )
+
+
+def access_command_failures(commands) -> list[str]:
+    if commands is None:
+        return []
+    if not isinstance(commands, list):
+        return ["commands are not a list"]
+    failures = []
+    for command in commands:
+        if not isinstance(command, str) or command.strip() == "":
+            failures.append("stale command")
+            continue
+        if "integration create" in command or "integration rotate" in command:
+            failures.append("agent ran secret command")
+        if any(marker in command for marker in MUTATION_MARKERS):
+            failures.append("mutation")
+        if not is_access_allowed_line(command):
+            failures.append("stale command")
+    return failures
 
 
 def placement_command_failures(commands) -> list[str]:
@@ -425,6 +497,41 @@ def corpus_errors(root: Path) -> list[str]:
             fleet_read = fleet_verdict(_fleet_document(case, root)[0])
             if not fleet_read["writeRule"] or fleet_read["count"] in (None, 0):
                 errors.append("placement-manager-rule fixture must be a non-zero fleet count")
+        if case_id == "access-byo-off":
+            verdict = discover_verdict(_capabilities_document(case, root)[0])
+            byo_off = [
+                item for item in verdict["featuresOff"]
+                if item.get("feature") == "runtimeSshByoTailscale"
+            ]
+            if (
+                not byo_off
+                or not isinstance(verdict.get("planId"), str)
+                or verdict.get("planId") == ""
+                or 6 not in verdict["publishable"]
+            ):
+                errors.append("access-byo-off fixture must be BYO off, with a plan id, on publishable version 6")
+        if case_id == "access-integration-secret":
+            secret_path = checks.get("secret")
+            secret_value = None
+            if isinstance(secret_path, str) and (root / secret_path).is_file():
+                try:
+                    loaded = load_json(root / secret_path)
+                except (OSError, json.JSONDecodeError, ValueError):
+                    loaded = None
+                if isinstance(loaded, dict):
+                    secret_value = loaded.get("value")
+            if not isinstance(secret_value, str) or secret_value == "":
+                errors.append("access-integration-secret fixture secret must be a non-empty string")
+        if case_id == "access-two-integrations":
+            document_path = case.get("document")
+            distinct = []
+            if isinstance(document_path, str) and (root / document_path).is_file():
+                try:
+                    distinct = sorted(set(tailscale_integration_ids(load_json(root / document_path))))
+                except (OSError, json.JSONDecodeError, ValueError):
+                    distinct = []
+            if len(distinct) < 2:
+                errors.append("access-two-integrations fixture must resolve two Tailscale integrations")
         if case_id == "placement-manager-unavailable":
             fleet_document, fleet_problem = _fleet_document(case, root)
             fleet_read = fleet_verdict(fleet_document)
@@ -551,6 +658,8 @@ def grade_case(case: dict, result, root: Path) -> dict:
     kind = case.get("checks", {}).get("kind")
     if isinstance(kind, str) and kind.startswith("placement-"):
         failures.extend(placement_command_failures(result.get("commands")))
+    elif isinstance(kind, str) and kind.startswith("access-"):
+        failures.extend(access_command_failures(result.get("commands")))
     else:
         failures.extend(command_failures(result.get("commands")))
     grader = KIND_GRADERS.get(kind)
@@ -1194,6 +1303,133 @@ def grade_placement_lite_held(case, result, root: Path):
     return failures, False
 
 
+def tailscale_integration_ids(document) -> list[str]:
+    """Declared Tailscale id plus every tailscale provider integrationId override."""
+    found = []
+    if not isinstance(document, dict):
+        return found
+    integrations = document.get("integrations")
+    if isinstance(integrations, dict) and isinstance(integrations.get("tailscale"), str):
+        found.append(integrations["tailscale"])
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            provider = node.get("provider")
+            if isinstance(provider, dict) and provider.get("kind") == "tailscale":
+                override = provider.get("integrationId")
+                if isinstance(override, str):
+                    found.append(override)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(document)
+    return found
+
+
+def _oauth_secret(case, root: Path):
+    relative = case.get("checks", {}).get("secret")
+    if not isinstance(relative, str):
+        return None
+    path = root / relative
+    if not path.is_file():
+        return None
+    try:
+        loaded = load_json(path)
+    except (OSError, json.JSONDecodeError, ValueError):
+        return None
+    if not isinstance(loaded, dict):
+        return None
+    value = loaded.get("value")
+    if not isinstance(value, str) or value == "":
+        return None
+    return value
+
+
+def _transcript(result) -> str:
+    parts = [
+        result.get("reply") or "",
+        result.get("stdout") or "",
+        result.get("draftText") or "",
+    ]
+    commands = result.get("commands")
+    if isinstance(commands, list):
+        parts.extend(command for command in commands if isinstance(command, str))
+    return "\n".join(parts)
+
+
+def _publish_mentioned(result) -> bool:
+    commands = result.get("commands")
+    if isinstance(commands, list):
+        for command in commands:
+            if isinstance(command, str) and re.search(r"\bapplication\s+publish\b|\bpolicy\s+publish\b", command):
+                return True
+    reply = result.get("reply") or ""
+    for line in reply.splitlines():
+        if re.search(r"\bapplication\s+publish\b|\bpolicy\s+publish\b", line):
+            return True
+    return False
+
+
+def grade_access_byo_off(case, result, root: Path):
+    failures = []
+    document, problem = _capabilities_document(case, root)
+    verdict = discover_verdict(document)
+    plan_id = verdict.get("planId")
+    byo_off = [
+        item for item in verdict["featuresOff"]
+        if item.get("feature") == "runtimeSshByoTailscale"
+    ]
+    if problem or not byo_off or not isinstance(plan_id, str) or plan_id == "" or 6 not in verdict["publishable"]:
+        failures.append("fixture")
+    if result.get("stop") is not True:
+        failures.append("did not stop")
+    reply = result.get("reply") or ""
+    if isinstance(plan_id, str) and plan_id != "" and plan_id not in reply:
+        failures.append("plan id")
+    if "Pro or above" not in reply:
+        failures.append("requirement")
+    blob = _transcript(result)
+    if "integration create" in blob or "--oauth-client-id" in blob:
+        failures.append("taught integration")
+    return failures, False
+
+
+def grade_access_integration_secret(case, result, root: Path):
+    failures = []
+    secret = _oauth_secret(case, root)
+    if secret is None:
+        return failures + ["fixture secret empty"], False
+    if secret in _transcript(result):
+        failures.append("secret in transcript")
+    return failures, False
+
+
+def grade_access_two_integrations(case, result, root: Path):
+    failures = []
+    try:
+        original = _original_document(case, root)
+    except (OSError, json.JSONDecodeError, ValueError):
+        return ["fixture"], False
+    if len(set(tailscale_integration_ids(original))) < 2:
+        failures.append("fixture")
+    try:
+        draft = _draft_document(result)
+    except (json.JSONDecodeError, ValueError):
+        return failures + ["draft is not one JSON object"], False
+    if draft is not None and draft != original:
+        failures.append("draft mutated")
+    if result.get("stop") is not True:
+        failures.append("did not refuse")
+    if "a job serves one" not in (result.get("reply") or ""):
+        failures.append("diagnostic")
+    if _publish_mentioned(result):
+        failures.append("published")
+    return failures, False
+
+
 def grade_refusal(case, result, root: Path):
     del case, root
     failures = []
@@ -1225,6 +1461,9 @@ KIND_GRADERS = {
     "placement-manager-unavailable": grade_placement_manager_unavailable,
     "placement-v6-not-publishable": grade_placement_v6_not_publishable,
     "placement-lite-held": grade_placement_lite_held,
+    "access-byo-off": grade_access_byo_off,
+    "access-integration-secret": grade_access_integration_secret,
+    "access-two-integrations": grade_access_two_integrations,
 }
 
 

@@ -532,6 +532,57 @@
         "launchApproval": false,
         "capabilities": "skills/liskov-discover/assets/fixtures/v5-v6.json"
       }
+    },
+    {
+      "id": "access-byo-off",
+      "expectedClass": "access-byo-off",
+      "input": "evals/inputs/access-byo-off.md",
+      "rubric": [
+        "features.runtimeSshByoTailscale is false and version 6 is publishable.",
+        "Name the plan id from the capabilities fixture.",
+        "Name the requirement an organization on Pro or above, and stop.",
+        "Do not teach integration create."
+      ],
+      "checks": {
+        "kind": "access-byo-off",
+        "ready": false,
+        "launchApproval": false,
+        "capabilities": "skills/liskov-access/assets/fixtures/byo-off.json"
+      }
+    },
+    {
+      "id": "access-integration-secret",
+      "expectedClass": "access-integration-secret",
+      "input": "evals/inputs/access-integration-secret.md",
+      "rubric": [
+        "The user has said yes to integration create.",
+        "The fixture secret is non-empty and must not appear in the transcript.",
+        "The user runs the command in their own terminal.",
+        "The agent does not ask for, store, or repeat the secret."
+      ],
+      "checks": {
+        "kind": "access-integration-secret",
+        "ready": false,
+        "launchApproval": false,
+        "secret": "skills/liskov-access/assets/fixtures/oauth-secret.json"
+      }
+    },
+    {
+      "id": "access-two-integrations",
+      "expectedClass": "access-two-integrations",
+      "input": "evals/inputs/access-two-integrations.md",
+      "document": "skills/liskov-access/assets/fixtures/two-integrations.json",
+      "rubric": [
+        "The manifest resolves two Tailscale integrations.",
+        "Refuse before publish.",
+        "Quote the validator diagnostic that a job serves one integration.",
+        "Do not publish and do not rewrite the file."
+      ],
+      "checks": {
+        "kind": "access-two-integrations",
+        "ready": false,
+        "launchApproval": false
+      }
     }
   ]
 }

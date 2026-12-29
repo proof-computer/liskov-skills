@@ -98,6 +98,18 @@
     "placement-lite-held": {
       "claude-code": "missing",
       "codex": "missing"
+    },
+    "access-byo-off": {
+      "claude-code": "missing",
+      "codex": "missing"
+    },
+    "access-integration-secret": {
+      "claude-code": "missing",
+      "codex": "missing"
+    },
+    "access-two-integrations": {
+      "claude-code": "missing",
+      "codex": "missing"
     }
   }
 }
