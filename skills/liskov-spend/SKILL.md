@@ -5,6 +5,10 @@ description: "Explain USD Service Credits for one Liskov organization. Read-only
 
 # Read one organization's money
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 This skill is read only. It names reserves, releases, and final charges for
 one organization. It does not fund, change a plan, pay, reserve, or charge.
 There is no supported customer checkout and no CLI command to fund, change

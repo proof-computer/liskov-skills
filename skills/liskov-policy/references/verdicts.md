@@ -4,7 +4,7 @@ Keep these separate in the reply. One word does not imply the next.
 
 | Verdict | Where it comes from | What it is not |
 | --- | --- | --- |
-| Contract valid | `manifestValid` true and `schemaVersion` `5` for `proof.liskov.application-manifest` | Not capability, entitlement, publication, or launch |
+| Contract valid | `manifestValid` true and `schemaVersion` is the version this skill chose, for `proof.liskov.application-manifest` | Not capability, entitlement, publication, or launch |
 | `firstPublicReady` | True when `manifestValid` is true and `capabilityDiagnostics` is empty | Not admission and not launch. On `0.16.0` it was true for `jobs` `3`, `execution.mode` `interval`, `duration` `"0s"`, and `schemaVersion` `6` |
 | Capability | [Capabilities and limits](https://docs.proof.computer/liskov/reference/capabilities) | A typed field can be schema-valid and still be release-gated or above the first-public ceiling |
 | Entitlement | Not returned by local validate | Do not claim a plan or a seat |
@@ -46,8 +46,12 @@ stated. Do not write a V4 document.
 | Version | What the reviewed CLI did | Skill result |
 | --- | --- | --- |
 | `4` | `schemaVersion` `4` and `invalid_manifest` at `/release/mode` (`source` is not a V4 release mode) | Out of scope. No V4 document is written. |
-| `6` | `manifestValid` true, `schemaVersion` `6`, `firstPublicReady` true for a V5-shaped document | Out of scope, not success. |
-| `7` and any other version | Version `7` returned `unknown_policy_schema` at `/schema` | Out of scope. `unknown_policy_schema` is a refusal, not a repair into V5. |
+| `7` and any version discovery does not list | Version `7` returned `unknown_policy_schema` at `/schema` | Out of scope. `unknown_policy_schema` is a refusal, not a repair into V5. |
+
+Version 6 is a successful draft when discovery lists version 6 in
+`policy.publishable` and `manifestValid` is true. Do not repair that file
+into version 5. When version 6 is not publishable, report that and do not
+deliver the file as publishable. Do not repair it into version 5.
 
 ## What the reply covers
 
@@ -65,11 +69,13 @@ running that step.
 These are limits of the reviewed surfaces. Report them. Do not invent a
 command or a field to hide them.
 
-1. Local validate can accept `schemaVersion` `6` and set `firstPublicReady`
-   true. This skill still refuses version 6.
+1. Local validate can accept version 6 and set `firstPublicReady` true. A
+   version 6 draft is a successful draft only when discovery lists version 6
+   in `policy.publishable` and `manifestValid` is true. Field meanings are
+   the public manifest page, not this file.
 2. There is no local explain command for an unpublished file.
 3. The released validate command reads JSON only.
 4. `firstPublicReady` does not encode the two-job first-public ceiling, the
    60-second marketplace minimum, or the interval launch gate.
-5. The public build guide still names plugin `0.14.0`. The checked plugin is
-   `0.16.0`.
+5. Use the release that adds `liskov capabilities`, or later. The recorded
+   V5 readback was captured on `0.16.0`.

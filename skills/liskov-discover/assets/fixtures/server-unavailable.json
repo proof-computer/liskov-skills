@@ -1,0 +1,28 @@
+{
+  "ok": false,
+  "error": "SLIPWAY_SESSION_NOT_FOUND",
+  "cli": {
+    "package": "@proof-computer/proof-cli-liskov",
+    "version": "0.21.0",
+    "policyBundle": {
+      "sourceDigest": "sha256:fixture",
+      "commit": "fixture"
+    }
+  },
+  "policy": {
+    "validates": [
+      {
+        "schema": "proof.liskov.application-manifest",
+        "schemaVersion": 5
+      },
+      {
+        "schema": "proof.liskov.application-manifest",
+        "schemaVersion": 6
+      }
+    ],
+    "server": null,
+    "publishable": null,
+    "javascriptLite": null
+  },
+  "organization": null
+}

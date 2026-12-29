@@ -1,22 +1,33 @@
 ---
 name: liskov-policy
-description: Create or validate a local Liskov V5 application manifest (schema proof.liskov.application-manifest, schemaVersion 5). Use when asked to draft, repair, or check that V5 manifest. Not for any other schema version. Does not publish, deploy, reserve, or charge.
+description: Create or validate a local Liskov application manifest (schema proof.liskov.application-manifest). Use when asked to draft, repair, or check that manifest. A new draft is V5 unless discovery says a version-6 field is required and version 6 is publishable. Does not publish, deploy, reserve, or charge.
 ---
 
-# Draft a local V5 application manifest
+# Draft a local application manifest
+
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
 
 This skill writes one local Application manifest and validates it. Writing that
 file does not publish, deploy, reserve, or charge. It does not create an
 Application, bind source, or spend.
 
-The only authoring pair is `schema` `proof.liskov.application-manifest` and
-`schemaVersion` `5`. Version 4, version 6, and every other version are out of
-scope. A higher `schemaVersion` is not support. Do not write
-`proof.liskov.application-policy`.
+The schema is `proof.liskov.application-manifest`. Version 4 is out of scope.
+Do not write `proof.liskov.application-policy`.
 
-The checked CLI plugin is `@proof-computer/proof-cli-liskov` `0.16.0` on
-`@proof-computer/proof-cli` `0.1.2`. The public authoring guide still tells
-readers to install `0.14.0`. Follow this skill, not that older pin.
+Author any version listed in `policy.publishable`. When the server was not
+read, a version listed in `policy.validates` may be drafted and validated
+locally and must be stated as unconfirmed. Do not call that version
+publishable. A new draft is version 5 unless the user's requirements need a
+field that exists only in version 6 and version 6 is publishable. An existing
+file keeps its `schemaVersion` unless the user asks to change it. A
+requirement that exists only in version 6, when version 6 is not publishable,
+is stated. It is not dropped and it is not rewritten as version 5.
+
+Use the proof-cli-liskov release that adds `liskov capabilities`, or later.
+The public authoring guide still tells readers to install `0.14.0`. Follow
+this skill, not that older pin.
 
 Before drafting, read and apply:
 
@@ -56,10 +67,13 @@ including values that look empty. Secret fields are `secretId` references,
 never credential values. A missing `applicationId` or spend cap stays absent.
 Do not invent an application id, a digest, a price, or budget consent.
 
-For a new V5 draft, set `schema` and `schemaVersion` to the pair above. Do not
-write version 4 or version 6. Do not change an existing non-5 file into
-version 5 unless the user asked for a new V5 draft from requirements they
-stated.
+For a new draft, set `schema` to `proof.liskov.application-manifest` and set
+`schemaVersion` to the version discovery chose. The default new draft is
+version 5. Do not write version 4. Keep an existing file's `schemaVersion`
+unless the user asked to change it. Do not change an existing file into
+version 5 unless the user asked for a new version-5 draft from requirements
+they stated. When version 6 is the version discovery chose, keep that
+`schemaVersion`.
 
 If the file already exists, show a diff and preserve every value the user did
 not ask to change. Creating the file does not need a confirmation loop.
@@ -93,12 +107,13 @@ allowed. Do not invent a repair.
 Accept the draft as contract-valid only when all of these hold:
 
 - `manifestValid` is true
-- `schemaVersion` is `5`
+- `schemaVersion` is the version this skill chose
 - the file's `schema` is `proof.liskov.application-manifest`
 
-`schemaVersion` `6` can come back `manifestValid` true and `firstPublicReady`
-true. That result is out of scope. Do not deliver it as a successful draft.
 `unknown_policy_schema` is a refusal, not a repair into version 5.
+Version 6 field meanings are
+[Retained Application Manifest V6](https://docs.proof.computer/liskov/reference/manifest-v6).
+Do not copy those rows into this skill.
 
 Stdout of a completed run is one JSON object. An `EEXIT` banner is not the
 verdict. Parsers use the JSON object. Exit `0` when `errors` is empty. Exit

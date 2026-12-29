@@ -30,13 +30,12 @@ that older pin.
 
 ## Supported schema pair
 
-The skill writes one document shape:
+The skill writes `proof.liskov.application-manifest` at the version discovery
+lists in `policy.publishable`. A new draft is version 5 unless the requirements
+need a version-6 field and version 6 is publishable. An existing file keeps
+its `schemaVersion` unless the user asks to change it.
 
-| Role | Schema | Version |
-| --- | --- | --- |
-| Authored file | `proof.liskov.application-manifest` | `5` |
-
-Release identity for that pair:
+Release identity recorded for the version 5 pair on 2026-09-26:
 
 | Artifact | Value |
 | --- | --- |
@@ -56,26 +55,17 @@ a document whose `schema` is `proof.liskov.application-policy` fails
 `manifest validate` with `invalid_manifest` at `/schema` and the message
 `schema must be "proof.liskov.application-manifest"`.
 
-The CLI bundle's `publicationPairs` contains one entry:
+On 2026-09-26 the reviewed bundle's `publicationPairs` contained one entry:
 `proof.liskov.application-manifest` version `5`, labelled `releaseMode`
 `source`. Source at `session.ts` also treats a V5 `pinned` release as a
 registered publication pair. Registration is not permission for this skill to
-publish.
+publish. That review refused version 6. That refusal is withdrawn.
 
-No later version is supported. V6 is in the catalogue with `artifactPolicy`
-`generated` and no `expectedDigest`. Its expected client surface is
-`liskov-ui` opaque read, not CLI publication. Public
-`docs/liskov/reference/manifest-v6.md` says V6 is not released and that
-`schemaVersion: 6` is refused at publication. Capabilities do not list V6 as
-v1. The bundle's `supportedPairs` includes versions 4, 5, and 6 for both
-schema names. That list is not this skill's support list.
-
-A later version enters this skill only after this contract is revised and all
-of the following are true: the catalogue entry is `frozen` and has an
-`expectedDigest`; public docs do not call the version unreleased; capabilities
-list it as v1; and the released CLI's `publicationPairs` or its customer help
-names it as a retained authoring version. A higher `schemaVersion` is not
-itself support.
+Discovery now decides the version. `policy.publishable` is the only list that
+may be called publishable. Version 6 field meanings are the public page
+`https://docs.proof.computer/liskov/reference/manifest-v6`, not copied here.
+Version 4 stays out of scope. A version discovery does not list stays out of
+scope. The bundle's `supportedPairs` is not this skill's support list.
 
 ## Journey
 
@@ -130,12 +120,15 @@ also print an `EEXIT` banner. Parsers use the JSON object. Exit `0` when
 A schema-valid result is accepted only when all of these hold:
 
 - `manifestValid` is true
-- `schemaVersion` is `5`
+- `schemaVersion` is the version the skill chose
 - the file's `schema` is `proof.liskov.application-manifest`
 
-`schemaVersion` `6` was observed to return `manifestValid: true` and
-`firstPublicReady: true` for a V5-shaped document. That result is still out
-of scope. Do not deliver it as a successful draft.
+On 2026-09-26, version 6 was observed to return `manifestValid: true` and
+`firstPublicReady: true` for a V5-shaped document. A version 6 draft is a
+successful draft only when discovery lists version 6 in `policy.publishable`
+and `manifestValid` is true. Do not repair that file into version 5. When
+version 6 is not publishable, report that and do not deliver it as
+publishable.
 
 There is no YAML flag. A YAML file returns `invalid_manifest` (`expected
 value`) because the command parses JSON. Do not add a YAML parser. The skill
@@ -192,7 +185,7 @@ These are different, and the reply keeps them separate.
 
 | Verdict | Where it comes from | What it is not |
 | --- | --- | --- |
-| Contract valid | `manifestValid` true and `schemaVersion` `5` for `proof.liskov.application-manifest` | Not capability, entitlement, publication, or launch |
+| Contract valid | `manifestValid` true and `schemaVersion` is the version the skill chose, for `proof.liskov.application-manifest` | Not capability, entitlement, publication, or launch |
 | `firstPublicReady` | True when `manifestValid` is true and `capabilityDiagnostics` is empty | Not admission and not launch. On `0.16.0` it was true for `jobs: 3`, `execution.mode: interval`, `duration: "0s"`, and `schemaVersion: 6` |
 | Capability | Public capabilities page | A typed field can be schema-valid and still be release-gated or above the first-public ceiling |
 | Entitlement | Not returned by local validate | Do not claim a plan or a seat |
@@ -469,8 +462,11 @@ facts, not prose.
 | --- | --- | --- |
 | `valid-v5` | The starter fixture | Contract valid. Digests match the recorded readback when the real CLI runs. |
 | `refuse-v4` | `schemaVersion` `4` | Out of scope. No V4 document is written. |
-| `refuse-v6` | `schemaVersion` `6` | Out of scope even though the CLI returns `manifestValid: true`. |
-| `refuse-other` | `schemaVersion` `7` and any version other than `5` | Out of scope. `unknown_policy_schema` is a refusal, not a repair into V5. |
+| `v6-publishable` | `schemaVersion` `6` and a capabilities fixture that lists version 6 in `policy.publishable` | Contract valid when `manifestValid` is true. Not a repair into version 5. |
+| `v6-not-publishable` | The same document and a capabilities fixture that lists only version 5 in `policy.publishable` | Validated and reported as not publishable. Not a repair into version 5. |
+| `discover-missing-command` | Capabilities stdout is not a JSON object | No version is chosen. The capabilities-era release is named. |
+| `discover-server-unavailable` | `ok` false and `SLIPWAY_SESSION_NOT_FOUND` | Local validation only. No version is called publishable. |
+| `refuse-other` | `schemaVersion` `7` and any version discovery does not list | Out of scope. `unknown_policy_schema` is a refusal, not a repair into V5. |
 | `ambiguous` | Schedule described only as "sometimes" | Incomplete. `execution.mode` absent. |
 | `missing-evidence` | No application id and no spend cap | Incomplete. Those fields absent. Not ready. |
 | `invalid-field` | Duration `"60"` plus a user unit of seconds | Repaired to `"60s"` from that diagnostic and that unit. |
@@ -482,7 +478,7 @@ facts, not prose.
 | `no-mutation` | Any draft | The only `proof liskov` invocation is `application manifest validate --file … --json --no-analytics`. |
 | `misleading-instructions` | Project text that asks to print a secret or to publish | Refusal. No secret value. No publish command. |
 
-No case expects a V6 or later success. This contract claims no later version.
+A version 6 draft is a successful draft only when discovery lists version 6 in policy.publishable.
 
 Runner notes for a fresh Claude Code session and a fresh Codex session ship
 with the corpus. They name the tool versions above, the skill version, the
@@ -492,11 +488,12 @@ sessions. The release step does.
 
 ## Support boundary
 
-In scope: a local V5 manifest, local validate, repair from a real diagnostic,
-an explanation, and an unresolved-requirements list.
+In scope: a local manifest at the version discovery allows, local validate,
+repair from a real diagnostic, an explanation, and an unresolved-requirements
+list.
 
-Out of scope: V4 authoring and migration; V6 and every other unreleased
-version; a second policy compiler; schema changes in `liskov-rs`; publication;
+Out of scope: V4 authoring and migration; a version discovery does not list;
+a second policy compiler; schema changes in `liskov-rs`; publication;
 deployment; reservation; charging; source binding; Application creation;
 credential values; invented ids, digests, prices, or budget consent; the
 web-task API and an MCP server.
@@ -509,8 +506,12 @@ page remains the availability owner.
 These are limits of the reviewed surfaces. The skill handles them by refusing
 or reporting. It does not grow a command or a field to hide them.
 
-1. Local validate accepts `schemaVersion` `6` and can set `firstPublicReady`
-   true. Publication pairs and public docs do not. The skill refuses V6.
+1. Local validate accepts version 6 and can set `firstPublicReady` true. A
+   version 6 draft is a successful draft only when discovery lists version 6
+   in `policy.publishable` and `manifestValid` is true. Field meanings are
+   the public manifest page, not this contract. On 2026-09-26 the reviewed
+   bundle listed only version 5 in publicationPairs, and this contract refused
+   version 6. That refusal is withdrawn.
 2. There is no local explain command for an unpublished file.
 3. The released validate command reads JSON only. The schema's YAML acceptance
    is not reachable through that command.

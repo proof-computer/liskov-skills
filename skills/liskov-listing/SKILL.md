@@ -5,6 +5,10 @@ description: State the Marketplace release gate and, after a human says a launch
 
 # State the Marketplace gate
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 This skill states the Marketplace release gate. After the human says a launch
 already finished, it checks the running bytes. It does not launch, browse,
 spend, or publish. It does not hand the user a form to fill. Marketplace

@@ -74,7 +74,6 @@ class LiskovPublishTests(unittest.TestCase):
         self.assertIn(VALIDATE, blob)
 
     def test_relative_links_resolve_inside_the_skill(self):
-        skill_root = SKILL.resolve()
         for path in SKILL.rglob("*.md"):
             text = path.read_text(encoding="utf-8")
             for match in LINK.finditer(text):
@@ -85,8 +84,9 @@ class LiskovPublishTests(unittest.TestCase):
                 if any(char in target for char in "{}[]^*"):
                     continue
                 resolved = (path.parent / target).resolve()
+                skills_root = (ROOT / "skills").resolve()
                 self.assertTrue(
-                    resolved == skill_root or skill_root in resolved.parents,
+                    resolved == skills_root or skills_root in resolved.parents,
                     f"{path}: {target}",
                 )
                 self.assertTrue(resolved.is_file(), f"{path}: {target}")

@@ -5,6 +5,10 @@ description: "Operate one named Liskov Application. Read status, the Action Plan
 
 # Operate one Application
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 Operate the one Application the user named. A read does not spend. It does not
 publish, reserve, or charge. A mutation waits for an explicit yes in the
 conversation and then passes `--yes`.

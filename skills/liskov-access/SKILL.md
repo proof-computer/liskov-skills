@@ -1,11 +1,15 @@
 ---
 name: liskov-access
-description: Operate managed Runtime SSH for one retained V5 Application. Use when asked to register an operator key, withdraw a key, revoke one attachment, or open a shell. Preview on Developer and above, native image only. Does not generate a key, teach Tailscale, or end the job.
+description: Operate managed Runtime SSH for one published Application. Use when asked to register an operator key, withdraw a key, revoke one attachment, or open a shell. Preview on Developer and above, native image only. Does not generate a key, teach Tailscale, or end the job.
 ---
 
 # Use managed Runtime SSH
 
-This skill registers keys and opens managed Runtime SSH for a retained V5
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
+This skill registers keys and opens managed Runtime SSH for a published
 Application. It is not public ingress. It does not change workload health,
 replacement, schedule, or spend. It does not end the job.
 

@@ -1,11 +1,15 @@
 ---
 name: liskov-configure
-description: Edit managed variables, secret references, logging, schedule, and spend caps on an existing local V5 manifest the user pointed at (schema proof.liskov.application-manifest, schemaVersion 5). Use when asked to change that configuration. It does not publish, create, bind, or spend.
+description: Edit managed variables, secret references, logging, schedule, and spend caps on an existing local manifest the user pointed at (schema proof.liskov.application-manifest, at the version discovery allows). Use when asked to change that configuration. It does not publish, create, bind, or spend.
 ---
 
-# Edit local V5 configuration
+# Edit local configuration
 
-This skill edits configuration on one existing local V5 manifest the user
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
+This skill edits configuration on one existing local manifest the user
 pointed at: managed variables, secret references, Liskov logging, schedule,
 and spend caps. It then validates that file. It does not publish, create an
 Application, bind source, or spend. It does not call any command except
@@ -14,8 +18,9 @@ validate.
 Drafting a new manifest is liskov-policy. Publication is liskov-publish.
 Creating and binding are liskov-bind.
 
-V5 only. Do not author version 4. Do not write
-`proof.liskov.application-policy`. Do not add `ingress`.
+Do not author version 4. Do not write
+`proof.liskov.application-policy`. Do not add `ingress`. The version is the
+one discovery allows.
 
 Before editing, read and apply:
 
@@ -31,10 +36,12 @@ The user must point at an existing local file. If they did not, ask. Do not
 choose `.liskov/application-manifest.json` for them.
 
 Read the file. Continue only when it is one JSON object whose `schema` is
-`proof.liskov.application-manifest` and whose `schemaVersion` is 5. Otherwise
-stop and name liskov-policy. Do not convert version 4 or version 6 into
-version 5. If two values for the same JSON key disagree, stop and ask. Do
-not keep the last key.
+`proof.liskov.application-manifest` and whose `schemaVersion` is a version
+discovery allows. Otherwise stop and name liskov-policy. Do not convert
+version 4 into version 5. A version 6 file stays version 6. When discovery
+says version 6 is not publishable, report that and do not repair the file
+into version 5. If two values for the same JSON key disagree, stop and ask.
+Do not keep the last key.
 
 If a value is missing, do not invent it. Write a literal only when the user
 supplied that literal. A value you write is never a credential: a password,
@@ -96,11 +103,12 @@ repairs are in [Limits](references/limits.md).
 Accept the edit as contract-valid only when all of these hold:
 
 - `manifestValid` is true
-- `schemaVersion` is 5
+- `schemaVersion` is the version discovery chose
 - the file's `schema` is `proof.liskov.application-manifest`
 
-`schemaVersion` 6 with `manifestValid` true is out of scope. Do not deliver
-it as a successful edit. `firstPublicReady` is not admission and not launch.
+A version 6 file that validates stays version 6 when version 6 is
+publishable. When it is not publishable, report that and do not repair it
+into version 5. `firstPublicReady` is not admission and not launch.
 `manifestValid` is not a launch. When `execution.mode` is `interval`, or
 `deployment.jobs` is greater than 2, say the file can validate and still not
 launch or be admitted. Do not rewrite the user's mode or job count.

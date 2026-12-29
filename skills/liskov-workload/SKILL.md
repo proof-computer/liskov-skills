@@ -5,6 +5,10 @@ description: Decide whether a program fits the Liskov phone fleet before anyone 
 
 # Decide whether a program fits this fleet
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 This skill decides fit before anyone writes a manifest. This skill does not write a manifest and does not publish.
 It writes no workflow and runs no `proof` command. It does not deploy, reserve, or charge.
 
@@ -14,8 +18,8 @@ recipe. There is no public inbound HTTP product. V5 durable state accepts only
 `state.mode` `off`.
 
 Manifest work, when a later skill does it, is schema
-`proof.liskov.application-manifest` at `schemaVersion` 5. Do not author version
-4. Do not write schema `proof.liskov.application-policy`.
+`proof.liskov.application-manifest` at the version discovery allows. Do not
+author version 4. Do not write schema `proof.liskov.application-policy`.
 
 Before deciding, read and apply:
 

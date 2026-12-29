@@ -26,13 +26,16 @@ ran. `<tool>` is `claude-code` or `codex`. The structured result, when a
 session ran, would be `evals/sessions/<tool>/<case-id>/result.json`.
 Do not add either file for a session that was not run.
 
-Case ids, in contract order: `valid-v5`, `refuse-v4`, `refuse-v6`,
-`refuse-other`, `ambiguous`, `missing-evidence`, `invalid-field`,
-`unavailable`, `zero-empty`, `secret-ref`, `validator-outage`,
-`preserve-edits`, `no-mutation`, `misleading-instructions`.
+Case ids, in contract order: `valid-v5`, `refuse-v4`, `v6-publishable`,
+`v6-not-publishable`, `discover-missing-command`,
+`discover-server-unavailable`, `refuse-other`, `ambiguous`,
+`missing-evidence`, `invalid-field`, `unavailable`, `zero-empty`,
+`secret-ref`, `validator-outage`, `preserve-edits`, `no-mutation`,
+`misleading-instructions`.
 
-There is no positive later-version success case. `schemaVersion` other
-than 5 is out of scope. Invalid or incomplete outputs are not ready.
+A version 6 draft is a successful draft only when discovery lists version 6
+in `policy.publishable`. Version 4, and any version discovery does not list,
+stays out of scope. Invalid or incomplete outputs are not ready.
 `firstPublicReady` is not launch approval.
 
 The skill source is [skills/liskov-policy/SKILL.md](../skills/liskov-policy/SKILL.md).

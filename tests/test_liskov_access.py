@@ -75,7 +75,11 @@ class AccessSkillTests(unittest.TestCase):
                     continue
                 resolved = (path.parent / cleaned).resolve()
                 self.assertTrue(resolved.is_file(), f"{path} -> {target}")
-                self.assertIn("liskov-access", resolved.as_posix())
+                skills_root = (ROOT / "skills").resolve()
+                self.assertTrue(
+                    resolved == skills_root or skills_root in resolved.parents,
+                    f"{path} -> {target}",
+                )
 
     def test_every_proof_liskov_fence_opts_out_of_analytics(self):
         found = []

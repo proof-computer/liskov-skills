@@ -211,7 +211,12 @@ class PolicyInstructionTests(unittest.TestCase):
         self.assertIn("owner validator did not run", body)
         self.assertIn("version 4", body)
         self.assertIn("version 6", body)
-        self.assertIn("out of scope", body)
+        self.assertIn("Version 4 is out of scope.", body)
+        self.assertNotIn("Not for any other schema version", text)
+        self.assertIsNone(re.search(
+            r"(?i)(version 6|schemaversion\s*`?\s*6|\bV6\b).{0,120}out of scope|out of scope.{0,120}(version 6|schemaversion\s*`?\s*6|\bV6\b)",
+            body,
+        ))
         self.assertIn("manifestValid", body)
         self.assertIn("firstPublicReady", body)
         self.assertIn("secretId", body)
@@ -428,8 +433,12 @@ class PolicyLiveCliTests(unittest.TestCase):
         self.assertEqual(verdict["schemaVersion"], 6)
         self.assertTrue(verdict["firstPublicReady"])
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("schemaVersion", skill)
-        self.assertIn("out of scope", skill)
+        self.assertIn("manifestValid", skill)
+        self.assertNotIn("Not for any other schema version", skill)
+        self.assertIsNone(re.search(
+            r"(?i)(version 6|schemaversion\s*`?\s*6|\bV6\b).{0,120}out of scope|out of scope.{0,120}(version 6|schemaversion\s*`?\s*6|\bV6\b)",
+            skill,
+        ))
 
     def test_live_negative_fixtures_match_the_recorded_diagnostics(self):
         expected = {

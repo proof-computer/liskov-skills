@@ -5,6 +5,10 @@ description: Read Applications in one organization. Use for a fleet picture, the
 
 # Read one organization's Applications
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 This skill is a read only picture of Applications in one organization. It
 does not pause, publish, retire, retry, or spend. There is no bulk action
 here.

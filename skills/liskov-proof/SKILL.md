@@ -5,6 +5,10 @@ description: "Answer whether the running Liskov Application is the code the user
 
 # Check the running code
 
+## Discover first
+
+Apply [liskov-discover](../liskov-discover/SKILL.md) before this skill chooses a policy version, a feature, or whether a version is publishable. Do not copy its rules. Run discovery again when the user changes organization. Do not carry an earlier conversation's result.
+
 This skill is read only. It answers "is this the code I think is running?" for
 one Application id the user gave. It does not publish, reserve, charge, pause,
 or SSH.

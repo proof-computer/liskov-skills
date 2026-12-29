@@ -67,7 +67,6 @@ class SpendSkillTests(unittest.TestCase):
             self.assertIn(phrase, text, phrase)
 
     def test_relative_links_resolve_inside_the_skill(self):
-        skill_root = SKILL.resolve()
         link = re.compile(r"\[[^\]\n]*\]\(([^)\s\n]+)\)")
         seen = 0
         for path in markdown_files():
@@ -78,7 +77,8 @@ class SpendSkillTests(unittest.TestCase):
                 seen += 1
                 resolved = (path.parent / target).resolve()
                 self.assertTrue(resolved.is_file(), target)
-                self.assertTrue(resolved == skill_root or skill_root in resolved.parents)
+                skills_root = (ROOT / "skills").resolve()
+                self.assertTrue(resolved == skills_root or skills_root in resolved.parents)
         self.assertGreaterEqual(seen, 3)
 
     def test_every_proof_liskov_line_disables_analytics(self):

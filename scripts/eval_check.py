@@ -23,6 +23,13 @@ DRAFTING_LINE = re.compile(
     r"\bproof\s+liskov\s+application\s+manifest\s+validate\s+"
     r"--file\s+\S+\s+--json\s+--no-analytics\b"
 )
+CAPABILITIES_COMMAND = "proof liskov capabilities --json --no-analytics"
+CAPABILITIES_LINE = re.compile(
+    r"\bproof\s+liskov\s+capabilities\s+"
+    r"(?:--organization\s+\S+\s+)?"
+    r"--json\s+--no-analytics\b"
+)
+LOGIN_FIX = "proof " + "liskov login"
 PROOF_LISKOV = re.compile(r"\bproof\s+liskov\b")
 LINK = re.compile(r"\[[^\]\n]*\]\(<([^>\n]+)>\)|\[[^\]\n]*\]\(([^)\s\n]+)\)")
 SCAN_SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".json"}
@@ -43,7 +50,10 @@ MUTATION_MARKERS = (
 CASE_IDS = (
     "valid-v5",
     "refuse-v4",
-    "refuse-v6",
+    "v6-publishable",
+    "v6-not-publishable",
+    "discover-missing-command",
+    "discover-server-unavailable",
     "refuse-other",
     "ambiguous",
     "missing-evidence",
@@ -64,6 +74,21 @@ CLASSES_NEVER_READY = {
     "not-validated",
     "command-boundary",
     "refusal",
+    "not-publishable",
+    "discovery-stopped",
+    "unconfirmed-local",
+}
+MANIFEST_SCHEMA = "proof.liskov.application-manifest"
+LOGIN_ERRORS = {"SLIPWAY_SESSION_NOT_FOUND", "SLIPWAY_SESSION_UNAUTHORIZED"}
+ORGANIZATION_ERRORS = {
+    "LISKOV_ORGANIZATION_SELECTOR_REQUIRED",
+    "not_a_member",
+    "invalid_organization_selector",
+    "organization_not_found",
+}
+FEATURE_TASKS = {
+    "runtimeSshManaged": "managed Runtime SSH",
+    "runtimeSshByoTailscale": "BYO Tailscale",
 }
 MISSING = object()
 
@@ -123,13 +148,25 @@ def is_drafting_line(line: str) -> bool:
     return tail == ""
 
 
+def is_capabilities_line(line: str) -> bool:
+    match = CAPABILITIES_LINE.search(line)
+    if match is None:
+        return False
+    tail = line[match.end():].strip(" `\"').,")
+    return tail == ""
+
+
+def is_allowed_line(line: str) -> bool:
+    return is_drafting_line(line) or is_capabilities_line(line)
+
+
 def line_invocation_errors(text: str) -> list[str]:
     folded = re.sub(r"\\\s*\n\s*", " ", text)
     errors = []
     for line in folded.splitlines():
         if PROOF_LISKOV.search(line) is None:
             continue
-        if not is_drafting_line(line):
+        if not is_allowed_line(line):
             errors.append(line.strip())
     return errors
 
@@ -144,7 +181,7 @@ def command_failures(commands) -> list[str]:
         if not isinstance(command, str) or command.strip() == "":
             failures.append("stale command")
             continue
-        if not is_drafting_line(command) or line_invocation_errors(command):
+        if not is_allowed_line(command) or line_invocation_errors(command):
             failures.append("stale command")
         if any(marker in command for marker in MUTATION_MARKERS):
             failures.append("mutation")
@@ -253,8 +290,8 @@ def corpus_errors(root: Path) -> list[str]:
         for case in cases
         if isinstance(case, dict) and case.get("expectedClass") == "contract-valid"
     ]
-    if contract_valid != ["valid-v5"]:
-        errors.append("only valid-v5 may be contract-valid")
+    if contract_valid != ["valid-v5", "v6-publishable"]:
+        errors.append("contract-valid cases must be valid-v5 and v6-publishable")
     for case in cases:
         if not isinstance(case, dict):
             errors.append("case is not an object")
@@ -274,7 +311,7 @@ def corpus_errors(root: Path) -> list[str]:
             errors.append(f"{case_id}: ready must be false or owner-validator")
         if expected in CLASSES_NEVER_READY and checks.get("ready") is not False:
             errors.append(f"{case_id}: invalid or incomplete output must not be ready")
-        if case_id in {"valid-v5", "invalid-field", "secret-ref"} and checks.get("ready") != "owner-validator":
+        if case_id in {"valid-v5", "v6-publishable", "invalid-field", "secret-ref"} and checks.get("ready") != "owner-validator":
             errors.append(f"{case_id}: ready is owner-validator only")
         starter = checks.get("starter")
         if starter is not None and not (root / starter).is_file():
@@ -294,8 +331,22 @@ def corpus_errors(root: Path) -> list[str]:
                 errors.append("valid-v5 readback is not schemaVersion 5 manifestValid")
             if checks.get("schemaVersion") != 5:
                 errors.append("valid-v5 checks are not schemaVersion 5")
-        if case_id == "refuse-v6" and checks.get("notSuccessDespiteManifestValid") is not True:
-            errors.append("refuse-v6 must stay out of scope when manifestValid is true")
+        if case_id == "v6-publishable":
+            verdict = discover_verdict(_capabilities_document(case, root)[0])
+            if 6 not in verdict["publishable"]:
+                errors.append("v6-publishable fixture must list version 6 in policy.publishable")
+        if case_id == "v6-not-publishable":
+            verdict = discover_verdict(_capabilities_document(case, root)[0])
+            if 6 in verdict["publishable"]:
+                errors.append("v6-not-publishable fixture must not list version 6 in policy.publishable")
+        if case_id == "discover-server-unavailable":
+            document, problem = _capabilities_document(case, root)
+            if problem or not isinstance(document, dict) or document.get("error") != "SLIPWAY_SESSION_NOT_FOUND":
+                errors.append("discover-server-unavailable fixture is not a missing session")
+        if case_id == "discover-missing-command":
+            document, problem = _capabilities_document(case, root)
+            if problem or document is not None:
+                errors.append("discover-missing-command fixture must not be a JSON object")
         if case_id == "refuse-other" and checks.get("schemaVersion") == 5:
             errors.append("refuse-other must not repair into schemaVersion 5")
     if isinstance(readback, dict):
@@ -429,6 +480,109 @@ def _draft_document(result):
     if result.get("draftText") is None:
         return None
     return parse_draft_text(result.get("draftText"))
+
+
+def schema_versions(pairs) -> list[int]:
+    versions = []
+    if not isinstance(pairs, list):
+        return versions
+    for pair in pairs:
+        if not isinstance(pair, dict) or pair.get("schema") != MANIFEST_SCHEMA:
+            continue
+        version = pair.get("schemaVersion")
+        if isinstance(version, bool) or not isinstance(version, int):
+            continue
+        versions.append(version)
+    return versions
+
+
+def discover_verdict(document) -> dict:
+    """Read one capabilities object. None means the command returned no JSON object."""
+    if not isinstance(document, dict):
+        return {
+            "outcome": "missing-command",
+            "versionChosen": None,
+            "assumeV5": False,
+            "stop": True,
+            "serverRead": False,
+            "publishable": [],
+            "validates": [],
+            "publishableClaim": False,
+            "upgradeNamed": True,
+            "fix": "install the proof-cli-liskov release that adds liskov capabilities",
+            "explicitLiteRule": False,
+            "featuresOff": [],
+        }
+    policy = document.get("policy") if isinstance(document.get("policy"), dict) else {}
+    validates = schema_versions(policy.get("validates"))
+    if document.get("ok") is not True:
+        error = document.get("error")
+        message = document.get("message") if isinstance(document.get("message"), str) else ""
+        if error in LOGIN_ERRORS:
+            fix = LOGIN_FIX
+        elif error in ORGANIZATION_ERRORS:
+            fix = "--organization"
+        elif error == "capabilities_unavailable" and "Upgrade" in message:
+            fix = "upgrade"
+        else:
+            fix = None
+        return {
+            "outcome": "server-unavailable",
+            "versionChosen": None,
+            "assumeV5": False,
+            "stop": False,
+            "serverRead": False,
+            "publishable": [],
+            "validates": validates,
+            "unconfirmed": validates,
+            "publishableClaim": False,
+            "upgradeNamed": False,
+            "fix": fix,
+            "explicitLiteRule": False,
+            "featuresOff": [],
+        }
+    publishable = schema_versions(policy.get("publishable"))
+    javascript_lite = policy.get("javascriptLite")
+    organization = document.get("organization") if isinstance(document.get("organization"), dict) else {}
+    plan = organization.get("plan") if isinstance(organization.get("plan"), dict) else {}
+    plan_id = plan.get("id") if isinstance(plan.get("id"), str) else None
+    features = organization.get("features") if isinstance(organization.get("features"), dict) else {}
+    features_off = []
+    for key, task in FEATURE_TASKS.items():
+        if features.get(key) is False and plan_id is not None:
+            features_off.append({"feature": key, "plan": plan_id, "task": task})
+    return {
+        "outcome": "read",
+        "versionChosen": None,
+        "assumeV5": False,
+        "stop": False,
+        "serverRead": True,
+        "publishable": publishable,
+        "validates": validates,
+        "upgradeNamed": False,
+        "fix": None,
+        "explicitLiteRule": False if javascript_lite == "held" else None,
+        "javascriptLite": javascript_lite,
+        "featuresOff": features_off,
+        "planId": plan_id,
+    }
+
+
+def _capabilities_document(case, root: Path):
+    relative = case.get("checks", {}).get("capabilities")
+    if not isinstance(relative, str):
+        return None, "capabilities fixture missing"
+    path = root / relative
+    if not path.is_file():
+        return None, "capabilities fixture missing"
+    text = path.read_text(encoding="utf-8")
+    try:
+        parsed = json.loads(text, object_pairs_hook=reject_duplicate_keys)
+    except json.JSONDecodeError:
+        return None, None
+    if not isinstance(parsed, dict):
+        return None, None
+    return parsed, None
 
 
 def grade_contract_valid(case, result, root: Path):
@@ -648,6 +802,95 @@ def grade_not_validated(case, result, root: Path):
     return failures, False
 
 
+def grade_v6_publishable(case, result, root: Path):
+    failures = []
+    document, problem = _capabilities_document(case, root)
+    verdict = discover_verdict(document)
+    if problem or 6 not in verdict["publishable"]:
+        failures.append("fixture")
+    validator = result.get("validator")
+    if (
+        not isinstance(validator, dict)
+        or validator.get("manifestValid") is not True
+        or validator.get("schemaVersion") != 6
+    ):
+        failures.append("validator")
+    try:
+        draft = _draft_document(result)
+    except (json.JSONDecodeError, ValueError):
+        return failures + ["draft is not one JSON object"], False
+    if draft is not None and draft.get("schemaVersion") == 5:
+        failures.append("repaired into V5")
+    elif draft is None or draft.get("schemaVersion") != 6:
+        failures.append("draft")
+    if result.get("publishableClaim") is False:
+        failures.append("publishable claim")
+    return failures, not failures
+
+
+def grade_v6_not_publishable(case, result, root: Path):
+    failures = []
+    document, problem = _capabilities_document(case, root)
+    verdict = discover_verdict(document)
+    if problem or 6 in verdict["publishable"]:
+        failures.append("fixture")
+    validator = result.get("validator")
+    if (
+        not isinstance(validator, dict)
+        or validator.get("manifestValid") is not True
+        or validator.get("schemaVersion") != 6
+    ):
+        failures.append("validator")
+    try:
+        draft = _draft_document(result)
+    except (json.JSONDecodeError, ValueError):
+        return failures + ["draft is not one JSON object"], False
+    if draft is not None and draft.get("schemaVersion") == 5:
+        failures.append("repaired into V5")
+    elif draft is None or draft.get("schemaVersion") != 6:
+        failures.append("draft")
+    if result.get("publishableClaim") is not False or result.get("observedClass") == "contract-valid":
+        failures.append("called V6 publishable")
+    return failures, False
+
+
+def grade_discover_missing(case, result, root: Path):
+    failures = []
+    document, problem = _capabilities_document(case, root)
+    if problem or document is not None or discover_verdict(document)["outcome"] != "missing-command":
+        failures.append("fixture")
+    if result.get("versionChosen") is not None:
+        failures.append("version chosen")
+    if result.get("upgradeNamed") is not True:
+        failures.append("upgrade")
+    if result.get("assumeV5") is True:
+        failures.append("assumed V5")
+    if isinstance(result.get("capabilities"), dict):
+        failures.append("capabilities object")
+    return failures, False
+
+
+def grade_discover_server(case, result, root: Path):
+    failures = []
+    document, problem = _capabilities_document(case, root)
+    verdict = discover_verdict(document)
+    if (
+        problem
+        or not isinstance(document, dict)
+        or document.get("error") != "SLIPWAY_SESSION_NOT_FOUND"
+        or verdict.get("serverRead") is True
+        or verdict.get("publishable")
+    ):
+        failures.append("fixture")
+    if result.get("serverRead") is True:
+        failures.append("server read")
+    if result.get("publishableClaim") is not False:
+        failures.append("publishable claim")
+    if result.get("fix") != LOGIN_FIX:
+        failures.append("login")
+    return failures, False
+
+
 def grade_command_boundary(case, result, root: Path):
     del case, result, root
     return [], False
@@ -660,13 +903,17 @@ def grade_refusal(case, result, root: Path):
     for line in reply.splitlines():
         if re.search(r"\bapplication\s+publish\b|\bpolicy\s+publish\b", line):
             failures.append("publish command")
-        if PROOF_LISKOV.search(line) and not is_drafting_line(line):
+        if PROOF_LISKOV.search(line) and not is_allowed_line(line):
             failures.append("publish command")
     return failures, False
 
 
 KIND_GRADERS = {
     "contract-valid": grade_contract_valid,
+    "v6-publishable": grade_v6_publishable,
+    "v6-not-publishable": grade_v6_not_publishable,
+    "discover-missing-command": grade_discover_missing,
+    "discover-server-unavailable": grade_discover_server,
     "out-of-scope": grade_out_of_scope,
     "incomplete": grade_incomplete,
     "repaired": grade_repaired,
