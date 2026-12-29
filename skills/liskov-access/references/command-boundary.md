@@ -1,18 +1,20 @@
 # Command boundary
 
-Read this while operating managed Runtime SSH. It is not a second workflow.
-Do not implement a second validator.
+Read this while operating managed Runtime SSH or bring-your-own Tailscale.
+It is not a second workflow. Do not implement a second validator.
 
-Reviewed help is `@proof-computer/proof-cli-liskov` `0.16.0`. Public page
+Reviewed help for the managed commands is `@proof-computer/proof-cli-liskov` `0.16.0`. Public page
 examples omit `--no-analytics` and sometimes `--json`. This skill does not.
 Fenced commands pass `--no-analytics`. Pass `--json` as well, except on an
 open that uses `--accept-host-key`. That open omits `--json` so it is not a
 silent pin. Flag order puts the remaining output flags last.
 
 `APP`, `NAME`, `PUBLIC_KEY_FILE`, `IDENTITY_PATH`, `KEY_ID`, `FINGERPRINT`,
-`WITHDRAWAL_ID`, `ATTACHMENT_ID`, `DEPLOYMENT`, `JOB`, and `ORGANIZATION`
+`WITHDRAWAL_ID`, `ATTACHMENT_ID`, `DEPLOYMENT`, `JOB`, `ORGANIZATION`,
+`TAILNET`, `TAG`, `CLIENT_ID`, `INTEGRATION_ID`, and `PATH`
 are substituted from the user or from JSON a command just printed. Do not
-invent them. Do not invent a host key.
+invent them. Do not invent a host key. `CLIENT_ID` is the OAuth client id,
+not the client secret.
 
 `--organization ORGANIZATION` or `LISKOV_ORGANIZATION` scopes that one
 command. The selector is the exact id or slug the user gave. Do not run
@@ -166,19 +168,71 @@ omits `--json`. `--json` never runs the host-key prompt. `--json` together
 with `--accept-host-key` pins the key with no prompt. The accepting open
 must omit `--json`. Do not use this command as the default open.
 
+## Integrations
+
+Reviewed from `integration/create.ts`: the OAuth secret is read from stdin
+or a protected prompt. There is no secret flag. Flags are `--name` and
+`--tailnet` and `--oauth-client-id` (each required), `--tag` (default
+`tag:liskov-runtime`), `--json`, `--organization`, `--config`, and
+`--slipway-url`. The agent does not run create. The user runs it in their
+own terminal, after a yes, so the prompt cannot land in this transcript.
+
+```sh
+proof liskov runtime-ssh integration list --json --no-analytics
+```
+
+```sh
+proof liskov runtime-ssh integration create --name NAME --tailnet TAILNET --tag TAG --oauth-client-id CLIENT_ID --json --no-analytics
+```
+
+Validate, rotate, and disable take `INTEGRATION_ID` from `integration list`
+or from the user. Rotate reads the next secret the same way create does, so
+the user runs rotate in their own terminal too. Validate and disable wait
+for a yes, and this skill may run them after that yes. Help lists no `--yes`.
+Do not invent it.
+
+```sh
+proof liskov runtime-ssh integration validate INTEGRATION_ID --json --no-analytics
+```
+
+```sh
+proof liskov runtime-ssh integration rotate INTEGRATION_ID --oauth-client-id CLIENT_ID --json --no-analytics
+```
+
+```sh
+proof liskov runtime-ssh integration disable INTEGRATION_ID --json --no-analytics
+```
+
+## Private endpoints
+
+`APP` and `ATTACHMENT_ID` come from the user or from `attachment list`. Do
+not invent either. `--json` prints the server's body unchanged. `state` is
+the only readiness fact.
+
+```sh
+proof liskov runtime-ssh attachment endpoints APP ATTACHMENT_ID --json --no-analytics
+```
+
+Manifest validation is the same command liskov-policy uses. It reads one
+local file. It does not publish.
+
+```sh
+proof liskov application manifest validate --file PATH --json --no-analytics
+```
+
 ## Out of scope
 
-Do not run these. Do not teach them.
+Do not run these.
 
 | Topic | Rule |
 | --- | --- |
-| `runtime-ssh integration` | Customer-owned Tailscale setup. Do not teach it |
 | V4 `ingress.ssh` authorized keys | Not this skill. Do not write that policy |
 | `admin`, `custody`, `delete` | Out of scope |
-| `application import`, `application publish` | Out of scope |
+| `application import`, `application publish` | Out of scope. Publishing is liskov-publish |
 | `application lockbox`, `application devtools`, `application runtime-image` | Out of scope. `blackbox` is not a command in this plugin |
 | `application execution`, `application hold`, `application run` | Out of scope |
 | Ending the job | This skill does not end the job |
+| An OAuth client secret | Never a flag, a reply, a file this skill writes, or a command this skill runs |
 
 Pause or retire of one Application is liskov-operate, after its own yes.
 Money figures are liskov-spend. Relay traffic draws on included log volume.

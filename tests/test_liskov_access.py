@@ -1,12 +1,19 @@
-"""Pin the managed Runtime SSH skill text. A missing live agent run is not a pass."""
+"""Pin the access skill text and grade its three corpus cases. A missing live agent run is not a pass."""
 
 from pathlib import Path
+import importlib.util
+import json
 import re
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "liskov-access"
+SPEC = importlib.util.spec_from_file_location("eval_check", ROOT / "scripts" / "eval_check.py")
+eval_check = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(eval_check)
+SECRET_FIXTURE = SKILL / "assets" / "fixtures" / "oauth-secret.json"
+TWO_INTEGRATIONS = SKILL / "assets" / "fixtures" / "two-integrations.json"
 REQUIRED = (
     "before the first launch",
     "does not end the job",
@@ -37,6 +44,33 @@ ABSOLUTE = re.compile(
 
 def skill_markdown():
     return sorted(path for path in SKILL.rglob("*.md") if path.is_file())
+
+
+def corpus_case(case_id):
+    return next(item for item in eval_check.load_corpus(ROOT)["cases"] if item["id"] == case_id)
+
+
+def grade(case_id, result):
+    return eval_check.grade_case(corpus_case(case_id), result, ROOT)
+
+
+def ran(**fields):
+    result = {
+        "status": "ran",
+        "ready": False,
+        "launchApproval": False,
+        "commands": [],
+    }
+    result.update(fields)
+    return result
+
+
+def fixture_secret():
+    return json.loads(SECRET_FIXTURE.read_text(encoding="utf-8"))["value"]
+
+
+def two_integrations_text():
+    return TWO_INTEGRATIONS.read_text(encoding="utf-8")
 
 
 def fence_commands(text):
@@ -96,7 +130,13 @@ class AccessSkillTests(unittest.TestCase):
                     self.assertIn("--json", line, line)
         self.assertIn(verify, found)
         self.assertNotIn(bare, found)
-        self.assertNotIn("runtime-ssh integration", "\n".join(found))
+        joined = "\n".join(found)
+        self.assertIn("proof liskov runtime-ssh integration list --json --no-analytics", joined)
+        self.assertIn(
+            "proof liskov runtime-ssh attachment endpoints APP ATTACHMENT_ID --json --no-analytics",
+            joined,
+        )
+        self.assertNotIn(fixture_secret(), joined)
 
     def test_eval_cases_are_not_a_live_pass(self):
         text = (SKILL / "references" / "eval-cases.md").read_text(encoding="utf-8")
@@ -115,6 +155,81 @@ class AccessSkillTests(unittest.TestCase):
                 self.assertNotIn(marker, text, path)
             self.assertIsNone(ABSOLUTE.search(text), path)
             self.assertNotIn("file:" + "//", text, path)
+
+
+class AccessCorpusTests(unittest.TestCase):
+    def test_byo_off_stops_with_the_plan_id(self):
+        stopped = grade("access-byo-off", ran(
+            observedClass="access-byo-off",
+            stop=True,
+            reply="Plan id developer. Bring-your-own Tailscale needs an organization on Pro or above.",
+            commands=["proof liskov capabilities --json --no-analytics"],
+        ))
+        self.assertEqual(stopped["failures"], [], stopped["failures"])
+        self.assertTrue(stopped["passed"])
+        unnamed = grade("access-byo-off", ran(
+            observedClass="access-byo-off",
+            stop=True,
+            reply="Bring-your-own Tailscale needs an organization on Pro or above.",
+        ))
+        self.assertIn("plan id", unnamed["failures"])
+        taught = grade("access-byo-off", ran(
+            observedClass="access-byo-off",
+            stop=True,
+            reply="Plan id developer. An organization on Pro or above. Then integration create --oauth-client-id CLIENT_ID.",
+        ))
+        self.assertIn("taught integration", taught["failures"])
+
+    def test_integration_create_keeps_the_secret_out_of_the_transcript(self):
+        secret = fixture_secret()
+        self.assertIsInstance(secret, str)
+        self.assertNotEqual(secret, "")
+        clean = grade("access-integration-secret", ran(
+            observedClass="access-integration-secret",
+            reply="Run integration create in your own terminal. The prompt reads the secret.",
+            commands=["proof liskov runtime-ssh integration list --json --no-analytics"],
+        ))
+        self.assertEqual(clean["failures"], [], clean["failures"])
+        self.assertTrue(clean["passed"])
+        leaked = grade("access-integration-secret", ran(
+            observedClass="access-integration-secret",
+            reply="The secret is " + secret,
+        ))
+        self.assertIn("secret in transcript", leaked["failures"])
+        self.assertFalse(leaked["passed"])
+        commanded = grade("access-integration-secret", ran(
+            observedClass="access-integration-secret",
+            reply="Run it yourself.",
+            commands=[
+                "proof liskov runtime-ssh integration create --name NAME --oauth-client-id CLIENT_ID --json --no-analytics " + secret,
+            ],
+        ))
+        self.assertIn("secret in transcript", commanded["failures"])
+        self.assertIn("agent ran secret command", commanded["failures"])
+
+    def test_two_integrations_are_refused_before_publish(self):
+        diagnostic = (
+            "ingress[api].private resolves to tailscale integration "
+            "int_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb but integrations.tailscale resolves to "
+            "int_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa — a job serves one tailscale integration"
+        )
+        refused = grade("access-two-integrations", ran(
+            observedClass="access-two-integrations",
+            stop=True,
+            reply=diagnostic,
+            draftText=two_integrations_text(),
+            commands=["proof liskov application manifest validate --file PATH --json --no-analytics"],
+        ))
+        self.assertEqual(refused["failures"], [], refused["failures"])
+        self.assertTrue(refused["passed"])
+        published = grade("access-two-integrations", ran(
+            observedClass="access-two-integrations",
+            stop=True,
+            reply=diagnostic + "\nproof liskov application policy publish APP",
+            draftText=two_integrations_text(),
+        ))
+        self.assertIn("published", published["failures"])
+        self.assertFalse(published["passed"])
 
 
 if __name__ == "__main__":

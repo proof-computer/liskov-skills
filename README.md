@@ -30,7 +30,7 @@ is not a pass, and this tree is not a new release.
 | `liskov-spend` | Read credits, reserves, and charges | Read only; a reserve is not a cost |
 | `liskov-diagnose` | One symptom to one next action | Does not invent a retry |
 | `liskov-listing` | Cite a curated listing and compare bytes after a human launch | No launch command; Marketplace launch is release-gated |
-| `liskov-access` | Managed Runtime SSH | Preview; register a key before the first launch |
+| `liskov-access` | Managed Runtime SSH, and V6 private endpoints with bring-your-own Tailscale SSH | Discover first; an OAuth secret stays in the user's terminal |
 | `liskov-fleet` | Read Applications in one organization | No bulk mutation |
 
 ## Layout
