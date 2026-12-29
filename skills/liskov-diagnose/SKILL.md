@@ -76,6 +76,7 @@ Say the one next action and the evidence for it. Do not add a pause, a
 resume, a retire, a publish, a hold command, or a second read as a second
 action. Operation commands belong to liskov-operate. Money words belong to
 liskov-spend. Byte-for-byte proof belongs to liskov-proof. Manifest drafting
-belongs to liskov-policy.
+belongs to liskov-policy. A placement refusal belongs to
+[liskov-placement](../liskov-placement/SKILL.md). Do not invent a retry for it.
 
 A missing live agent run is not a pass.

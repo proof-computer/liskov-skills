@@ -18,6 +18,7 @@ is not a pass, and this tree is not a new release.
 | --- | --- | --- |
 | `liskov-discover` | Read what this organization can publish | Read only; does not publish |
 | `liskov-policy` | Draft a local manifest at the version discovery allows | Does not publish, deploy, reserve, or charge |
+| `liskov-placement` | Edit and explain V6 placement on a local manifest | Does not publish; asks instead of writing a manager rule when the fleet count is 0 or unavailable |
 | `liskov-workload` | Decide whether the program fits the fleet | Does not write a manifest |
 | `liskov-runtime` | Write the JavaScript job | Does not write the manifest or publish |
 | `liskov-release` | Write the GitHub pin and attest workflow | No spend credential; does not publish or bind |

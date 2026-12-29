@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "schema": "manager_fleet_readback_v1",
+  "managerId": "9470",
+  "available": true,
+  "unavailableReason": null,
+  "eligibleMembers": 4,
+  "placeableMembers": 3
+}

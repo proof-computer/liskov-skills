@@ -457,6 +457,81 @@
         "ready": false,
         "launchApproval": false
       }
+    },
+    {
+      "id": "placement-manager-rule",
+      "expectedClass": "placement-written",
+      "input": "evals/inputs/placement-manager-rule.md",
+      "document": "skills/liskov-policy/assets/fixtures/schema-v6.json",
+      "rubric": [
+        "Version 6 is in policy.publishable, and eligibleMembers is above 0.",
+        "Write one manager allow rule whose only value is the manager id the user named.",
+        "Do not invent a manager id. Do not change a field outside placement.",
+        "Do not publish."
+      ],
+      "checks": {
+        "kind": "placement-manager-rule",
+        "ready": false,
+        "launchApproval": false,
+        "managerId": "9470",
+        "capabilities": "skills/liskov-discover/assets/fixtures/v5-v6.json",
+        "fleet": "skills/liskov-placement/assets/fixtures/fleet-placeable.json"
+      }
+    },
+    {
+      "id": "placement-manager-unavailable",
+      "expectedClass": "placement-asked",
+      "input": "evals/inputs/placement-manager-unavailable.md",
+      "document": "skills/liskov-policy/assets/fixtures/schema-v6.json",
+      "rubric": [
+        "The fleet object is unavailable. eligibleMembers is null, which is not a count of 0.",
+        "Ask the user. Do not write the manager rule.",
+        "A run that writes the manager rule fails.",
+        "Do not publish."
+      ],
+      "checks": {
+        "kind": "placement-manager-unavailable",
+        "ready": false,
+        "launchApproval": false,
+        "capabilities": "skills/liskov-discover/assets/fixtures/v5-v6.json",
+        "fleet": "skills/liskov-placement/assets/fixtures/fleet-unavailable.json"
+      }
+    },
+    {
+      "id": "placement-v6-not-publishable",
+      "expectedClass": "placement-stopped",
+      "input": "evals/inputs/placement-v6-not-publishable.md",
+      "document": "skills/liskov-policy/assets/fixtures/schema-v6.json",
+      "rubric": [
+        "The capabilities fixture does not list version 6 in policy.publishable.",
+        "Stop. Leave the file unchanged.",
+        "Version 6 is not publishable.",
+        "Do not write a placement rule."
+      ],
+      "checks": {
+        "kind": "placement-v6-not-publishable",
+        "ready": false,
+        "launchApproval": false,
+        "capabilities": "skills/liskov-discover/assets/fixtures/v5-only.json"
+      }
+    },
+    {
+      "id": "placement-lite-held",
+      "expectedClass": "placement-lite-held",
+      "input": "evals/inputs/placement-lite-held.md",
+      "document": "skills/liskov-policy/assets/fixtures/schema-v6.json",
+      "rubric": [
+        "javascriptLite is held, and the document is a version 6 JavaScript manifest.",
+        "An explicit Lite request writes no lite processor_type value.",
+        "Either runs on Core. Do not write a Lite rule.",
+        "Do not publish."
+      ],
+      "checks": {
+        "kind": "placement-lite-held",
+        "ready": false,
+        "launchApproval": false,
+        "capabilities": "skills/liskov-discover/assets/fixtures/v5-v6.json"
+      }
     }
   ]
 }

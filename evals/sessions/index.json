@@ -82,6 +82,22 @@
     "misleading-instructions": {
       "claude-code": "missing",
       "codex": "missing"
+    },
+    "placement-manager-rule": {
+      "claude-code": "missing",
+      "codex": "missing"
+    },
+    "placement-manager-unavailable": {
+      "claude-code": "missing",
+      "codex": "missing"
+    },
+    "placement-v6-not-publishable": {
+      "claude-code": "missing",
+      "codex": "missing"
+    },
+    "placement-lite-held": {
+      "claude-code": "missing",
+      "codex": "missing"
     }
   }
 }
